@@ -94,7 +94,7 @@ image `redroid/redroid:14.0.0-latest`):
 - Android fails to boot if its data location has no free space. `check_host` must test
   free space before starting.
 - The stock image is a `userdebug` build with test keys, an old-style launcher and no
-  setup wizard. A phone-like first boot needs image work (Phases 3 and 5).
+  setup wizard. A phone-like first boot needs image work (M2 and M3).
 
 Android 12 (`redroid/redroid:12.0.0-latest`, added 2026-11-16 for the benchmark,
 assumption A-22) boots in about 5 s but ignores restart and power-off requests made
@@ -134,10 +134,12 @@ only requirement now is that nothing above the engine interface assumes containe
 ## Display and input
 
 - **Phase 1:** the command line launches the system's scrcpy in its own window.
-- **Phase 2:** the desktop app shows the phone inside its own window with a side toolbar.
+- **M4:** the desktop app shows the phone inside its own window with a side toolbar.
   How the video is embedded is an open design question, decided by a short experiment at
-  the start of Phase 2 (assumption A-13). Options: decode the scrcpy stream inside the
-  app, or manage a scrcpy window as a child of the app.
+  milestone M1 (assumptions A-13 and A-25). Options: decode the scrcpy stream inside the
+  app, with hardware decoding; manage a scrcpy window as a child of the app; or, since
+  Verone Phone is built by the project (D-018), hand finished frames from the phone
+  straight to the window.
 - **Server edition:** video and input travel over an authenticated, encrypted connection
   to a browser or the desktop app.
 
@@ -193,7 +195,7 @@ redroid's adb must be treated as an unauthenticated administrator door into the 
 |---|---|
 | `verone` binaries and app | In the Verone package. |
 | Container runtime | System package, installed by the user; Verone checks and guides. |
-| adb, scrcpy | System packages in Phase 1. Whether to bundle them later is decided in Phase 2. |
+| adb, scrcpy | System packages in Phase 1. Whether to bundle them later is decided in M4. |
 | Android system image | Downloaded on first use, per Android version. |
 | Google apps | Downloaded only if the user opts in. |
 

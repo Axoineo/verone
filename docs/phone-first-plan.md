@@ -1,0 +1,231 @@
+# Phone-first plan
+
+Status: **accepted** by the owner on 2026-11-25 (decisions D-018 to D-021). `roadmap.md`
+follows this plan. Milestone M1 has started; its tasks are in `phases/m1.md`.
+
+## Why this plan exists
+
+The owner tried Verone 0.1.0 and found it unusable: it lags, the home screen is old, the
+browser cannot download, and there is no Google. Two other systems were then tried on
+the owner's laptop:
+
+| Tried | What worked | Why it is not the answer |
+|---|---|---|
+| Verone 0.1.0 (redroid's plain AOSP Android 14) | Boots fast, light, keeps its data | A bare test system: old launcher, test browser, no Google, lags in the window |
+| Waydroid, LineageOS 20 with Google (2026-11-23) | Google sign-in, Play Store, installing apps, internet once the firewall was fixed | **Google Play treats it as a tablet.** It offered tablet-optimised apps only, even in a phone-shaped window. Its build declares the phone device type but **no modem** (no `telephony` feature), and Google first saw it on a desktop-sized screen |
+| Google's Android Emulator with Google's images | (not tried) | Heavy, and it would only repackage Google's product. Rejected by the owner as not meaningful |
+
+## The goal, in the owner's words
+
+> We're building an easy to install and ready to use system, lightweight, smooth
+> experience; developers can do testing with a UI instead of the emulator; and it can
+> also interact with the host system, but this demands special permission from the host.
+
+Together with what the owner said on 2026-11-22 and 2026-11-25:
+
+1. **Feels like a recent phone** (Pixel or Samsung): home screen, apps, feel. It is a
+   **phone by system**, not a tablet.
+2. **Open source only.** Nothing copied. LineageOS or similar as the base.
+3. **Google services are a must:** Play Store, Chrome, Gmail, Google sign-in.
+4. **Easy to install, ready to use.** One package, no command line, no firewall fixes.
+5. **Light and smooth** on an ordinary laptop (the reference has 8 GB of memory).
+6. **For developers too:** test apps with a real phone UI instead of the emulator.
+7. **Talks to the computer only with permission.** Each kind of access is granted by the user.
+8. **No Android version choice for users.** Verone picks the version.
+
+## What is missing today
+
+Every gap comes from one of four missing pieces. Verone's own code (Rust core, command
+line, container engine, engine interface, host checks, tests) stays: it is the
+foundation all four pieces sit on.
+
+| Missing piece | Causes these complaints |
+|---|---|
+| **1. Verone's own phone system** | old UI, test browser, treated as a tablet, no setup screens |
+| **2. A smooth phone window** | lag; terminal-only use |
+| **3. A bridge to the computer, behind permissions** | no clipboard, files, notifications, camera |
+| **4. One-step install with Google set up** | Docker, command line and firewall steps; no Google |
+
+## The four pieces
+
+### 1. Verone Phone: our own system, built as a phone
+
+**What:** LineageOS, compiled by the project from its open-source code, configured as a
+**phone** for Verone's light container engine. Published by the project with no Google
+software inside (D-008). Google is added on the user's computer (piece 4).
+
+**Why our own build:** a system decides at build time what hardware it has. Waydroid's
+LineageOS has no modem, and redroid's AOSP is a bare base. Only a build of our own can
+declare a phone's hardware from the first boot, ship LineageOS's own apps (its Jelly
+browser downloads files) and its setup screens, and get updates on our schedule.
+
+**What "a phone by system" needs.** These are the signals Android and apps read. How
+Google Play decides "phone" or "tablet" is **not documented**, so milestone M1
+tests it before any money is spent.
+
+| Signal | Phone value | Waydroid had |
+|---|---|---|
+| Device type (`ro.build.characteristics`) | `default`, not `tablet` | `default` (correct) |
+| Phone hardware | a **virtual modem** that is really there, as Google's emulator and Cuttlefish have (candidate: Cuttlefish's modem simulator, part of AOSP; to verify in M2); no fake carrier | **none**: no `telephony` feature at all |
+| Screen | phone-shaped, narrower than 600 dp (for example 1080×2400 at 420 dpi) | the whole desktop screen at first sign-in |
+| Sensors | virtual accelerometer and the like, so rotation and apps behave | accelerometer and compass declared |
+| First contact with Google | made already as a phone, because Google remembers the first report | made as the large-screen device |
+
+The two most likely reasons Waydroid looked like a tablet are therefore **the missing
+modem** and **the large screen at first sign-in**. M1a checks which one matters.
+
+This is honest identity (D-005): the system says truthfully that it is a Verone phone
+with virtual hardware. It never copies a retail phone's identity or fakes certification.
+
+**Which version:** the newest stable LineageOS that builds for this target at the time
+of M2. LineageOS 23 (Android 16) was released in October 2025; LineageOS 22.2 is Android 15.
+
+**What it costs:** a **rented build server**. LineageOS's own build pages ask for about
+**400 GB of disk** and **32–64 GB of memory** for recent versions (exact figures to be
+confirmed on the build page for the chosen version). The owner's laptop cannot build it. The price is to be checked with providers; it can be rented by the hour
+for each build.
+
+**Main unknown:** redroid's build recipe is made for plain AOSP. Building LineageOS with
+it means adapting redroid's device files and patches; nobody publishes this for x86-64
+today. A community build of LineageOS 20 for redroid on ARM boards shows it can be done.
+
+### 2. A smooth phone window
+
+**What:** the Verone desktop app (Tauri, D-011) shows the phone in a phone-shaped,
+movable window with a side toolbar (back, home, recent apps, rotate, volume, screenshot).
+
+**The lag:** today the picture is compressed into video inside the phone, sent over
+`adb` and decompressed on the computer (scrcpy). On the owner's laptop the decompression
+runs on the processor: hardware decoding failed to start. The phone itself draws with the
+graphics chip (A-08). The working guess is that most of the lag is in this video path.
+That is a guess, and M1 measures it.
+
+**Options, decided in M1:** use the Intel chip for decoding; send frames without video
+compression, because the phone and the window are on the same computer; or, because we
+build the system ourselves, let it hand finished frames straight to the window, as
+Waydroid does.
+
+### 3. A bridge to the computer, behind permissions
+
+**What:** a small Verone app inside the phone and the desktop app outside, connected by a
+private local channel. Each capability is **off until the user allows it**, the way a
+phone asks before an app uses the camera:
+
+| Capability | Example |
+|---|---|
+| Clipboard | copy on the computer, paste on the phone |
+| Files | drag a file or APK onto the window; a shared folder |
+| Notifications | phone notifications shown on the desktop |
+| Links | open a link from the phone in the computer's browser, and the other way |
+| Camera, microphone | the laptop's webcam and microphone as the phone's |
+| Location | the computer's approximate location |
+
+**Honest limit:** the phone container is privileged today (`SECURITY.md`). Permissions
+make access visible and deliberate. They are **not** a wall against a malicious app inside
+the phone. That needs the reduced-privilege container (idea F-33) or the VM engine. The app
+and the user guide must say so.
+
+### 4. One-step install, with Google set up
+
+**What:** one package per Linux family, and a first-run screen that checks the computer,
+fixes what it can, downloads Verone Phone, and offers **"Set up Google"** as the
+recommended choice. Google's apps are fetched on the user's computer, only after the user
+agrees (D-008). The first run then walks the user through Google's device-registration
+page (D-005).
+
+**Known obstacles:**
+
+- **Docker.** Ordinary users do not have it, and joining the `docker` group is an admin
+  step. Options to compare in M4: Podman (A-11), or a small Verone system service, set up
+  by the package, that runs the phone with the container tools directly.
+- **Firewalls.** firewalld and Docker blocked Waydroid's network on the owner's laptop.
+  The first run must detect and fix this, or explain it.
+- **Google's apps for x86-64.** No official x86-64 build exists (risk register). This
+  needs a better-trusted source before release.
+
+## Milestones
+
+Each milestone ends with something the owner can see and judge. No time estimates
+(`roadmap.md` rule); the size of the work is shown instead.
+
+| ID | Name | What the owner sees at the end | Cost | Size |
+|---|---|---|---|---|
+| **M1** | Two answers on the laptop | (a) whether the Play Store treats a phone-configured system as a phone; (b) where the lag comes from, and a smoother window | none | small |
+| **M2** | Verone Phone, first build | `verone start` boots our LineageOS phone: modern home screen, Jelly browser downloading a file, setup screens | build server | large |
+| **M3** | Google on Verone Phone | signs in with Google; Play Store offers phone apps (WhatsApp without "tablet"); Chrome and Gmail work | none | medium |
+| **M4** | The app, version 0.2 | a friend installs one package, clicks through the first run and reaches a phone with Google, never opening a terminal | none | large |
+| **M5** | Bridge to the computer | clipboard, files, notifications, links, camera and microphone, each behind a permission | none | large |
+| **M6** | Developer mode | Android Studio sees the phone; logs, screen recording, APK drop, phone sizes, several phones, headless mode for CI | none | large |
+
+After M4 the owner decides whether 0.2 is "the first version that satisfies us". If yes,
+the benchmark (D-016) resumes.
+
+**M1 in detail**, because it decides M2:
+
+- **M1a, phone identity.** On the laptop, take the existing Android 14 image, add
+  Google's apps (the A-04 method), and set the phone values above (screen, device type,
+  and the modem if possible) **before** the first Google sign-in, with a throwaway Google
+  account. Pass: the Play Store shows WhatsApp without "Install on tablet". This shows
+  which settings make Google see a phone. Our build then has those settings from the start.
+  Needs two downloads, each approved by the owner first: the Android 14 image again
+  (832 MiB, because the laptop's Docker images were removed) and the Google apps package
+  used in A-04 (196 MB, from the third-party source in the risk register).
+- **M1b, lag.** Measure the phone's own frame rate and the window's frame rate and
+  delay, then try the smoother display options above. Pass: the owner judges scrolling
+  and animation smooth in a window on the laptop.
+
+## How this changes the existing plan
+
+The old roadmap order was: desktop app → Google and lock → developer tools → own image.
+This plan moves **our own image to the front**, because it is what makes Verone a phone.
+
+| Old phase | Becomes |
+|---|---|
+| 2, Desktop app | M1b and M4 |
+| 3, Phone fidelity and lock | Google in M3; lock, backups and encryption after M6 |
+| 4, Developer toolkit | M6 |
+| 5, Verone's own image | **M2**, moved to the front |
+| 6 server, 7 VM engine, 8 Windows | unchanged, after M6 |
+
+## Decisions
+
+Accepted by the owner on 2026-11-25 and recorded in `decisions.md`.
+
+| ID | Proposal | Replaces or changes |
+|---|---|---|
+| D-018 | Verone builds its own phone system from LineageOS, built as a phone for the container engine, before the desktop app. | supersedes D-004 |
+| D-019 | One Android version, chosen by Verone. Users do not pick versions. Android 12 support stays for internal tests only (D-017). | changes the vision's "several Android versions" |
+| D-020 | Google is offered as the recommended choice at first run, still fetched on the user's computer after consent. Whether a Google-free phone stays possible is the owner's call. | changes D-014 |
+| D-021 | The phone reaches the computer only through capabilities the user grants, each off by default, with the security limit stated plainly. | new |
+
+Still open, for the owner:
+
+- **Build server budget**, needed before M2.
+- Whether a **Google-free** phone stays a supported mode (D-020).
+- Whether to keep **Waydroid** on the laptop for comparison, or remove it.
+
+## New unknowns
+
+Added to `assumptions.md` on 2026-11-25:
+
+| ID | Assumption | Tested in |
+|---|---|---|
+| A-24 | Setting phone values (phone screen, phone device type and, if needed, a modem) before the first Google sign-in makes the Play Store treat the system as a phone. | M1a |
+| A-25 | Most of the lag on the reference laptop comes from the video path between phone and window, not from Android's own drawing. | M1b |
+| A-26 | The newest stable LineageOS builds for an x86-64 redroid-style container target with adapted redroid patches. | M2 |
+| A-27 | A modem simulator from AOSP (candidate: the one Cuttlefish uses) runs with the container engine, so the phone has a working modem without a fake carrier. | M2 |
+| A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens; Google's setup wizard failed on redroid's AOSP image (A-15). | M3 |
+| A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 |
+
+## Sources
+
+- LineageOS build requirements: device build pages, for example
+  <https://wiki.lineageos.org/devices/zeroltexx/build/> and
+  <https://wiki.lineageos.org/devices/bullhead/build/>
+- LineageOS 23 on Android 16: <https://heise.de/-10751613>,
+  <https://www.androidcentral.com/apps-software/android-os/lineageos-23-brings-android-16-to-over-100-devices-despite-googles-holdups>
+- redroid build recipe: <https://github.com/remote-android/redroid-doc/blob/master/android-builder-docker/README.md>
+- LineageOS 20 for redroid on ARM boards: <https://github.com/CNflysky/redroid-rk3588>
+- Screen size rule (600 dp): Android developer documentation on supporting multiple
+  screens, mirrored at <https://api.pkstate.com/android_sdk_docs/docs/guide/practices/screens_support.html>
+- Waydroid trial: `assumptions.md`, A-19 and A-05
