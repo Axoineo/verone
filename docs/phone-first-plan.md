@@ -1,6 +1,6 @@
 # Phone-first plan
 
-Status: **accepted** by the owner on 2026-11-25 (decisions D-018 to D-021). `roadmap.md`
+Status: **accepted** by the owner on 2026-11-25 (decisions D-018 to D-022). `roadmap.md`
 follows this plan. Milestone M1 has started; its tasks are in `phases/m1.md`.
 
 ## Why this plan exists
@@ -31,7 +31,8 @@ Together with what the owner said on 2026-11-22 and 2026-11-25:
 5. **Light and smooth** on an ordinary laptop (the reference has 8 GB of memory).
 6. **For developers too:** test apps with a real phone UI instead of the emulator.
 7. **Talks to the computer only with permission.** Each kind of access is granted by the user.
-8. **No Android version choice for users.** Verone picks the version.
+8. **Users choose the Android version** during Verone's setup; the latest is the default
+   (D-022, which corrects D-019).
 
 ## What is missing today
 
@@ -77,8 +78,11 @@ modem** and **the large screen at first sign-in**. M1a checks which one matters.
 This is honest identity (D-005): the system says truthfully that it is a Verone phone
 with virtual hardware. It never copies a retail phone's identity or fakes certification.
 
-**Which version:** the newest stable LineageOS that builds for this target at the time
-of M2. LineageOS 23 (Android 16) was released in October 2025; LineageOS 22.2 is Android 15.
+**Which versions:** users choose the Android version during setup, and the newest is the
+default (D-022). M2 builds the newest stable LineageOS first: **LineageOS 24 (Android 17)**,
+released on 2026-10-11. LineageOS 23 is Android 16 and 22.2 is Android 15. Each further
+version is its own build to make, test and keep up to date, so versions are added one at
+a time.
 
 **What it costs:** a **rented build server**. LineageOS's own build pages ask for about
 **400 GB of disk** and **32–64 GB of memory** for recent versions (exact figures to be
@@ -140,8 +144,11 @@ page (D-005).
   by the package, that runs the phone with the container tools directly.
 - **Firewalls.** firewalld and Docker blocked Waydroid's network on the owner's laptop.
   The first run must detect and fix this, or explain it.
-- **Google's apps for x86-64.** No official x86-64 build exists (risk register). This
-  needs a better-trusted source before release.
+- **Google's apps for x86-64.** On 2026-11-25 nobody published Google's apps for x86-64
+  PCs on Android 16 or 17: MindTheGapps stops at Android 13 for x86-64, and a third-party
+  builder at Android 15 (risk register, A-30). M3 must find or build a trustworthy
+  package for the Android version Verone Phone uses. This is the biggest open risk for
+  "latest Android with Google".
 
 ## Milestones
 
@@ -194,7 +201,8 @@ Accepted by the owner on 2026-11-25 and recorded in `decisions.md`.
 | ID | Proposal | Replaces or changes |
 |---|---|---|
 | D-018 | Verone builds its own phone system from LineageOS, built as a phone for the container engine, before the desktop app. | supersedes D-004 |
-| D-019 | One Android version, chosen by Verone. Users do not pick versions. Android 12 support stays for internal tests only (D-017). | changes the vision's "several Android versions" |
+| D-019 | ~~One Android version, chosen by Verone.~~ Superseded by D-022: it came from a misreading of the owner. | — |
+| D-022 | Users choose the Android version during setup; the newest is the default. Versions are added one at a time, newest first. | supersedes D-019 |
 | D-020 | Google is offered as the recommended choice at first run, still fetched on the user's computer after consent. Whether a Google-free phone stays possible is the owner's call. | changes D-014 |
 | D-021 | The phone reaches the computer only through capabilities the user grants, each off by default, with the security limit stated plainly. | new |
 
@@ -216,6 +224,7 @@ Added to `assumptions.md` on 2026-11-25:
 | A-27 | A modem simulator from AOSP (candidate: the one Cuttlefish uses) runs with the container engine, so the phone has a working modem without a fake carrier. | M2 |
 | A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens; Google's setup wizard failed on redroid's AOSP image (A-15). | M3 |
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 |
+| A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). | M3 |
 
 ## Sources
 

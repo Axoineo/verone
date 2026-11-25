@@ -1,7 +1,7 @@
 # Vision and scope
 
 Status: **approved baseline** (2026-11-14), updated with the owner's approval on 2026-11-25
-(decisions D-018 to D-021, `phone-first-plan.md`). Changes to this file need the owner's
+(decisions D-018 to D-022, `phone-first-plan.md`). Changes to this file need the owner's
 approval.
 
 ## What Verone is
@@ -29,10 +29,10 @@ phone (D-018), with Google's services offered at first run (D-020).
 | Audience | What they get |
 |---|---|
 | Everyday users | A second (or first) Android phone on the computer: Play Store or Google-free, messaging and authenticator apps, a persistent phone they can lock, back up and restore. |
-| App developers | A fast, light Android target with a real phone interface instead of the emulator, which shows up in `adb` and the IDE like a real device; phone sizes and densities; clean phones on demand. |
+| App developers | A fast, light Android target with a real phone interface instead of the emulator, which shows up in `adb` and the IDE like a real device; several Android versions, phone sizes and densities; clean phones on demand. |
 | Testers and QA | Reproducible phones: snapshots, clones, reset to factory, scripted setup, headless runs in CI. |
 | Security researchers | A disposable Android to inspect and attack **their own** apps and setups: root on demand, traffic inspection, snapshots before and after. Fidelity limits per engine are documented in `architecture.md`. |
-| Enthusiasts | Try a modern open-source phone system without flashing a device. |
+| Enthusiasts | Try new Android versions in a modern open-source phone system without flashing a device. |
 | Self-hosters and teams | Phones that run on their own server and are reached from a browser or the desktop app. |
 
 ## Product principles
@@ -66,8 +66,8 @@ These settle design arguments. Earlier ones win over later ones.
 - Windows application (later; see `roadmap.md`).
 - Two engines behind one interface: a container engine (light) first, a virtual-machine
   engine (full fidelity) later.
-- Verone Phone: Verone's own phone system, built from LineageOS as a phone (D-018). One
-  Android version, chosen by Verone; users do not pick versions (D-019).
+- Verone Phone: Verone's own phone system, built from LineageOS as a phone (D-018). Users
+  choose the Android version during setup; the newest is the default (D-022).
 - Google apps, offered as the recommended choice at first run and installed on the
   user's machine after the user agrees (D-020).
 - A bridge to the computer behind user-granted permissions (D-021).

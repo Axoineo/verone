@@ -27,9 +27,10 @@ stop and raise it with the owner.
 | D-016 | 2026-11-16 | Progress towards "behave like a phone" is measured with a public, repeatable benchmark (`benchmark.md`) that scores Verone, redroid, the Android Emulator, Cuttlefish and Waydroid against a real phone. It runs at the end of every phase and all results are published, including unfavourable ones. | accepted |
 | D-017 | 2026-11-17 | On Android versions whose init ignores restart and power-off requests (Android 12 today), a small helper container, `verone-power`, notices the request and ends the phone with the same exit codes Android 14 produces. Design: `design/android-12-power.md`. | accepted |
 | D-018 | 2026-11-25 | Verone builds its own phone system, "Verone Phone", from LineageOS, configured as a phone (phone device type, phone screen, a virtual modem, virtual sensors) for the container engine. This comes before the desktop app. Supersedes D-004. Plan: `phone-first-plan.md`. | accepted |
-| D-019 | 2026-11-25 | One Android version, chosen by Verone: the newest that passes Verone's tests. Users do not pick versions. Android 12 support stays for internal tests only (D-017). | accepted |
+| D-019 | 2026-11-25 | One Android version, chosen by Verone: the newest that passes Verone's tests. Users do not pick versions. Android 12 support stays for internal tests only (D-017). | superseded by D-022 |
 | D-020 | 2026-11-25 | Google services are the recommended choice at first run. Google's apps are still fetched on the user's computer after the user agrees (D-008), and the user registers the device with Google (D-005). Whether a Google-free phone stays a supported mode (D-014) is for the owner to decide. | accepted |
 | D-021 | 2026-11-25 | The phone reaches the computer (clipboard, files, notifications, links, camera, microphone, location) only through capabilities the user grants, each off until allowed. The app states plainly that permissions are not a security wall while the container is privileged. | accepted |
+| D-022 | 2026-11-25 | Users choose the Android version during Verone's setup. The newest version is the default and recommended choice. Verone offers only versions it builds and tests; the first Verone Phone build (M2) is the newest LineageOS, and more versions are added as choices afterwards. Supersedes D-019. | accepted |
 
 ## Reasons
 
@@ -81,6 +82,13 @@ system, built from open source, with Google, usable by developers instead of the
 emulator, and reaching the computer only with permission. A prebuilt image cannot
 declare a phone's hardware, so an own build moves to the front. Reasons and trade-offs
 are in `phone-first-plan.md`.
+
+**D-022.** On 2026-11-25 the owner said: "user can choose which Android version they want
+during Verone setup", with the latest version used. D-019 had recorded the opposite, from
+a misreading of the owner's words of 2026-11-22 ("we're giving so much freedom to our
+user, they can even decide which Android version they want in Verone"). Each version
+offered is its own Verone Phone build to make, test and keep up to date, so versions are
+added one at a time, newest first.
 
 **D-016 status (2026-11-22).** The owner paused the benchmark until there is a first
 version the owner is satisfied with. The decision stands; the runner in `tests/bench/`

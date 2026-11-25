@@ -1,7 +1,7 @@
 # Roadmap
 
 Status: **in use**. Rewritten on 2026-11-25 after the owner accepted the
-[phone-first plan](phone-first-plan.md) (decisions D-018 to D-021). Phase 0 is done,
+[phone-first plan](phone-first-plan.md) (decisions D-018 to D-022). Phase 0 is done,
 Phase 1 is built and released as 0.1.0, and milestone M1 has started.
 
 ## How to work from this roadmap
@@ -91,7 +91,8 @@ Deliverables:
   hidden or explained.
 - Images published by the project with no Google software inside (D-008), pinned by
   digest like today's images.
-- Verone switches to Verone Phone as its only user-facing system (D-019).
+- Verone Phone on the newest Android first (LineageOS 24, Android 17); the user chooses
+  among the versions Verone offers (D-022).
 
 Exit test: `verone start` boots Verone Phone on the owner's laptop; the owner sees the
 modern home screen, the setup screens, and a file downloaded in the browser.
@@ -103,7 +104,8 @@ Purpose: the owner's must-have, Google services (D-020).
 Deliverables:
 
 - Google's apps added on the user's computer after the user agrees, from a
-  better-trusted source than in Phase 0 (risk register).
+  better-trusted source than in Phase 0 (risk register). No x86-64 package for Android 16
+  or 17 was published as of 2026-11-25 (A-30): find or build one.
 - Google's setup screens working (A-28; failed on redroid in A-15).
 - Guidance through Google's device-registration page (D-005).
 
@@ -119,8 +121,9 @@ Deliverables:
 
 - Desktop app (Tauri, D-011): a phone-shaped, movable window with a side toolbar (power,
   volume, rotate, back, home, recent apps, screenshot); sound; keyboard and mouse wheel.
-- First run: host check with fixes (including firewalls), download of Verone Phone,
-  "Set up Google" as the recommended choice, first phone created.
+- First run: host check with fixes (including firewalls), choice of Android version (the
+  newest is the default, D-022), download of Verone Phone, "Set up Google" as the
+  recommended choice, first phone created.
 - Phone list: create, rename, start, stop, reset, delete.
 - Updating Verone Phone to a newer image without losing the phone's data.
 - Install without Docker knowledge: compare Podman (A-11) with a small Verone system
