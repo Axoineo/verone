@@ -181,6 +181,50 @@ the benchmark (D-016) resumes.
   delay, then try the smoother display options above. Pass: the owner judges scrolling
   and animation smooth in a window on the laptop.
 
+## M1 results (2026-11-27)
+
+Measured on the reference laptop with Android 15 test phones (`phases/m1.md`; evidence
+in `assumptions.md`, A-24, A-25, A-30, A-31).
+
+**Answer 1, phone or tablet (A-24 pass): the screen size decides.** With a phone-sized
+screen (411 dp) Google Play treats the system as a phone ("Install", "Install on phone");
+the same system with a large screen (768 dp) is a tablet ("Install on tablet",
+"Optimized for tablets"). A modem is not needed: neither test phone had one.
+
+**Answer 2, lag (A-25 pass): two settings, not Android's drawing.** Android draws each
+frame in 6 to 10 ms. The phone's screen ran at redroid's default 30 Hz, and the phone
+compresses every frame in software at full size. 60 Hz plus a picture sized to the window
+raised the window from about 30 to about 42 frames per second (up to 61); the owner rated
+it 4 of 5, "nearly like a phone".
+
+**What M2 must build into Verone Phone:**
+
+1. A phone-sized screen, set when the phone starts (for example 1080x2400 at 420 dpi,
+   411 dp), never changed later with `wm` overrides inside Android (A-24).
+2. A 60 Hz screen, not redroid's 30 Hz default (A-25).
+3. Video compression in hardware: the Intel chip supports H.264 encoding, but the redroid
+   image has no encoder that uses it (A-25). Alternative, decided in M4: no compression
+   at all.
+4. A modem is **not** needed for Google to see a phone. It stays useful for apps that
+   need phone features, but moves from M2 to later (A-27 no longer blocks M2).
+
+**What Verone's host check and first run must handle (new):** the kernel modules `loop`
+and `dm_mod`, which Android 15 and newer need (A-31).
+
+**Display path for M4:** start from 60 Hz and a picture sized to the window (rated 4).
+To reach 5, a steady 60: hardware compression inside Verone Phone, or frames handed
+straight to the window; M4 decides with a prototype. Hardware decoding on the computer
+is not needed (the window program used 6 to 17% of one core).
+
+**Problems found on the way:**
+
+- The only Google apps package for x86-64 PCs on Android 15 pairs Google Play services
+  from 2022 with an Android 15 Services Framework, and did not start until the Android 14
+  framework was swapped in. This makes A-30 (a trustworthy, current x86-64 package) the
+  main risk for M3.
+- Google's setup wizard still crashes on a Wi-Fi permission (A-15, A-28).
+- The window captured no sound on Android 15 (A-10).
+
 ## How this changes the existing plan
 
 The old roadmap order was: desktop app → Google and lock → developer tools → own image.

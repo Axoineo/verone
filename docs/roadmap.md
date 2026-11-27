@@ -2,7 +2,7 @@
 
 Status: **in use**. Rewritten on 2026-11-25 after the owner accepted the
 [phone-first plan](phone-first-plan.md) (decisions D-018 to D-022). Phase 0 is done,
-Phase 1 is built and released as 0.1.0, and milestone M1 has started.
+Phase 1 is built and released as 0.1.0, and milestone M1 is done (2026-11-27).
 
 ## How to work from this roadmap
 
@@ -24,8 +24,8 @@ Phase 1 is built and released as 0.1.0, and milestone M1 has started.
 |---|---|---|---|
 | 0 | Proof | Every blocking assumption tested. | done |
 | 1 | Core and command line | `verone` creates, starts, stops, resets and lists phones. | built, released as 0.1.0 |
-| **M1** | Two answers on the laptop | Whether the Play Store treats a phone-configured system as a phone; where the lag comes from. | **started** |
-| M2 | Verone Phone, first build | Our own LineageOS phone system boots in Verone. Needs a rented build server. | next |
+| M1 | Two answers on the laptop | The screen size decides phone or tablet; the lag came from a 30 Hz screen and software video compression. | done 2026-11-27 |
+| **M2** | Verone Phone, first build | Our own LineageOS phone system boots in Verone. Needs a rented build server. | **next** (needs the build server budget) |
 | M3 | Google on Verone Phone | Google sign-in; the Play Store offers phone apps. | |
 | M4 | The app, version 0.2 | A non-technical user installs one package and reaches a phone with Google, without a terminal. | |
 | M5 | Bridge to the computer | Clipboard, files, notifications, links, camera, microphone, location, each behind a permission. | |
@@ -85,8 +85,10 @@ Purpose: Verone's own phone system (D-018). Needs a rented build server (budget:
 Deliverables:
 
 - A reproducible build recipe for LineageOS as a phone for the container engine
-  (A-26): phone device type, phone screen, virtual modem (A-27) and sensors, the
-  settings that A-24 showed Google needs.
+  (A-26): phone device type, a phone-sized screen set at start (A-24), a 60 Hz screen
+  and hardware video compression (A-25), virtual sensors. The modem (A-27) is not needed
+  for Google to see a phone and moves to later. See "M1 results" in
+  `phone-first-plan.md`.
 - LineageOS's own apps and setup screens; settings that cannot work (SIM, mobile data)
   hidden or explained.
 - Images published by the project with no Google software inside (D-008), pinned by

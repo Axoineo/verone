@@ -15,7 +15,7 @@ work from it.
 | [assumptions.md](assumptions.md) | What the design depends on, what has been tested, known risks. | Live register |
 | [phases/phase-0.md](phases/phase-0.md) | Step-by-step proof tests for Phase 0. | Ready for owner review |
 | [phases/phase-1.md](phases/phase-1.md) | Executable task plan for Phase 1: 18 tasks with acceptance tests. | Built 2026-11-15 |
-| [phases/m1.md](phases/m1.md) | Task plan for milestone M1: phone identity and lag, measured on the laptop. | Started 2026-11-25 |
+| [phases/m1.md](phases/m1.md) | Task plan for milestone M1: phone identity and lag, measured on the laptop. | Done 2026-11-27 |
 | [user-guide/cli.md](user-guide/cli.md) | Every command, option, exit code and known limit of version 0.1. | Current |
 | [benchmark.md](benchmark.md) | How close Verone and other virtual Android systems are to a real phone, and how that is measured. | Accepted (D-016); paused by the owner 2026-11-22 |
 | [design/android-12-power.md](design/android-12-power.md) | How restart and power-off inside Android 12 are made to work. | Accepted (D-017) |
