@@ -384,6 +384,28 @@ runs); smallest width 360 dp (phone-sized). The image's entrypoint passes `qemu=
 installed. So redroid's Android 15, like Waydroid, has the phone device type but no
 modem. Next: M1-03 with a phone screen, then M1-04 per the table in `phases/m1.md`.
 
+**A-24 (in progress, M1-03): variant A seen as a phone.** 2026-11-27, reference laptop.
+
+- The Android 15 Google apps package did not work as built: it pairs Google Play services
+  22.21.16 (from 2022; the same `GmsCore.apk`, 119,003,080 bytes, as in the Android 14
+  package of A-04) with an Android 15 Services Framework (`15-12154782`), which registers
+  its settings provider only as `com.google.android.gms.gservices.provider.do.not.use`.
+  Play services then crashed in a loop with "Failed to find provider
+  com.google.android.gsf.gservices". For the test, `tests/m1/gsf14-layer.sh` replaced
+  the Services Framework with the one from the Android 14 package (MD5-checked), giving
+  image `verone-m1/gapps15-gsf14:test`. Google's setup wizard still crashed twice on
+  "WifiService: Permission denied" (as in A-15), then the home screen appeared with
+  `device_provisioned=1`.
+- Variant A: that image, fresh data, phone screen 1080x2400 at 420 dpi (411 dp), the
+  image's own device type (`default`) and **no `telephony` feature**. The owner signed in
+  to the Play Store with a throwaway Google account; no device registration was asked for.
+- Result: **phone.** WhatsApp's Play Store page shows a plain "Install" button, no
+  "Install on tablet" and no "Optimized for tablets"; the Play Store shows its phone
+  layout. Screenshot: `tests/m1/results/m1-03-A-whatsapp.png`.
+- Reading: a modem is not needed for Google Play to treat the system as a phone. Next,
+  M1-04 checks whether the screen at first contact decides (Waydroid was first seen
+  full-screen).
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
