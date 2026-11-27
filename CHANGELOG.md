@@ -18,6 +18,15 @@ All notable changes to Verone are recorded here. The format follows
   carries those requests out (decision D-017). `verone doctor` reports it.
 - The phone fidelity benchmark design, in `docs/benchmark.md` (decision D-016).
 
+### Changed
+
+- Phones run their screen at 60 Hz instead of redroid's default 30 Hz, so scrolling and
+  animations are much smoother. Existing phones get the new setting at their next
+  start; their data is kept.
+- `verone open` asks for a picture at most 1024 pixels tall, which keeps the window near
+  60 frames per second even for large phone screens. Pass `--max-size` after `--` to
+  choose another size.
+
 ### Fixed
 
 - `verone open` showed no window: scrcpy asks for Opus audio, which the Android

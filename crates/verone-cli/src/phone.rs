@@ -20,6 +20,9 @@ use crate::output::{self, Mode};
 /// The screen-mirroring program used by `verone open`.
 pub const SCRCPY_PROGRAM: &str = "scrcpy";
 
+/// The largest picture `verone open` asks for, unless the user chooses a size.
+pub const WINDOW_MAX_SIZE: &str = "--max-size=1024";
+
 /// Time limit for installing an app.
 const INSTALL_TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -427,12 +430,20 @@ pub fn open<E: Engine>(env: &Env<E>, tools: &Tools, id: &str, extra: &[String]) 
     } else {
         &["--audio-codec=raw"]
     };
+    // The phone compresses every frame in software. A picture at most 1024 pixels tall
+    // keeps the window near 60 frames per second even for a 1080x2400 phone (measured in
+    // milestone M1, assumption A-25). The user's own size option wins.
+    let size_chosen = extra.iter().any(|option| {
+        option.starts_with("--max-size") || (option.starts_with("-m") && !option.starts_with("--"))
+    });
+    let size: &[&str] = if size_chosen { &[] } else { &[WINDOW_MAX_SIZE] };
     let cmd = Cmd::new(program)
         .args(leading)
         .arg("--serial")
         .arg(endpoint.to_string())
         .arg(format!("--window-title=Verone – {}", profile.name))
         .args(audio)
+        .args(size)
         .args(extra)
         .no_timeout()
         .passthrough();
@@ -1130,20 +1141,20 @@ mod tests {
         );
         assert_eq!(
             f.calls().last().unwrap(),
-            "scrcpy --serial 127.0.0.1:5555 --window-title=Verone – Work phone --audio-codec=raw --no-window --time-limit=5"
+            "scrcpy --serial 127.0.0.1:5555 --window-title=Verone – Work phone --audio-codec=raw --max-size=1024 --no-window --time-limit=5"
         );
 
-        // Audio options given by the user replace the default.
+        // Audio and size options given by the user replace the defaults.
         open(
             &f.human(),
             &tools(&adb, stub_scrcpy(&script)),
             "work",
-            &["--no-audio".to_string()],
+            &["--no-audio".to_string(), "-m800".to_string()],
         )
         .unwrap();
         assert_eq!(
             f.calls().last().unwrap(),
-            "scrcpy --serial 127.0.0.1:5555 --window-title=Verone – Work phone --no-audio"
+            "scrcpy --serial 127.0.0.1:5555 --window-title=Verone – Work phone --no-audio -m800"
         );
     }
 

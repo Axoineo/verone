@@ -18,11 +18,13 @@ M1_DIR="${M1_DIR:-$HOME/.local/share/verone-m1}"
 SECONDS_TO_RUN="${SECONDS_TO_RUN:-30}"
 [ $# -ge 2 ] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 name="$1" label="$2"; shift 2
-c="m1-$name"
+c="${CONTAINER:-m1-$name}"   # CONTAINER measures another phone, for example verone-<id>
 serial="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$c"):5555"
 mkdir -p "$HERE/results" "$M1_DIR/logs"
 log="$M1_DIR/logs/lag-$name-$(date +%H%M%S).log"
 on_phone() { docker exec "$c" sh -c "$1"; }
+# Phones started by Verone are not kept connected to adb; scrcpy needs the connection.
+adb connect "$serial" >/dev/null 2>&1 || true
 
 # Processor time used so far, in microseconds: the container's cgroup, and a process.
 container_usec() {

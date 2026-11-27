@@ -26,6 +26,10 @@ pub const BOOT_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long a clean shutdown may take before the container is ended by force.
 pub const STOP_TIMEOUT: Duration = Duration::from_secs(20);
 
+/// The phone screen's refresh rate. redroid defaults to 30 Hz, which capped the window
+/// at about 30 frames per second; a real phone runs at 60 Hz or more (assumption A-25).
+pub const DISPLAY_FPS: u32 = 60;
+
 /// The port adb listens on inside the container.
 pub const ADB_PORT: u16 = 5555;
 
@@ -223,6 +227,7 @@ impl ContainerEngine {
             format!("androidboot.redroid_width={}", profile.display.width),
             format!("androidboot.redroid_height={}", profile.display.height),
             format!("androidboot.redroid_dpi={}", profile.display.dpi),
+            format!("androidboot.redroid_fps={DISPLAY_FPS}"),
         ];
         match graphics.used {
             GraphicsUsed::Software => {
@@ -936,6 +941,7 @@ mod tests {
                 "androidboot.redroid_width=720",
                 "androidboot.redroid_height=1280",
                 "androidboot.redroid_dpi=320",
+                "androidboot.redroid_fps=60",
                 "androidboot.redroid_gpu_mode=guest",
             ]
         );
