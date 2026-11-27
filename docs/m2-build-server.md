@@ -1,0 +1,72 @@
+# M2 build server: options and costs
+
+Status: **proposed** (2026-11-27). For the owner's decision; no account has been created
+and nothing has been paid.
+
+## What the build needs
+
+M2 builds Verone Phone from LineageOS 24 (Android 17) source (D-018, D-022). The owner's
+laptop (8 GB of memory, 77 GB free on `/home`) cannot do it.
+
+| Need | Amount | Source |
+|---|---|---|
+| Memory | 64 GB recommended for LineageOS 21 and later; less works but builds slower | LineageOS wiki, "Building for Emulator/AVD" |
+| Disk | 400 GB for LineageOS 21 and later (source, build output, ccache) | same page |
+| Processor | the more cores, the faster; 16 to 32 is a sensible range | general guidance |
+| Network | the source is roughly 100 GB or more to download once | estimate |
+
+How long a build takes is not known yet. The first one includes the source download and a
+full build. The only honest estimate is "hours". Later builds reuse the cache and are
+faster. M2's first task measures it.
+
+## Options found on 2026-11-27
+
+Prices come from provider pages and third-party price listings found on 2026-11-27.
+**They must be checked on the provider's own page before paying.** None was confirmed
+directly.
+
+| Option | Example | Price as found | Billing | Fits when |
+|---|---|---|---|---|
+| **Cloud machine, by the hour** | 32 vCPU, 64 GB: Google Cloud spot (c2d-highcpu-32 about $0.57/h; n4a-highcpu-32 about $0.34/h), DigitalOcean CPU-optimized (about $1.00/h), Vultr (about $0.95/h, listing possibly stale), Azure (about $1.07 to $1.35/h) | about $0.35 to $1.35 per hour, plus about 500 GB of disk kept between builds | per hour or second; disk per month | builds now and then; stop the machine between builds |
+| **Dedicated server, by the month** | Hetzner AX42 (64 GB) about €97/month plus €49 set-up; Hetzner AX102 (16 cores, 128 GB) about €257/month plus €129 set-up (prices read on 2026-10-31 by a third party; Hetzner changed prices three times in 2026) | about €97 to €257 per month | monthly, one-off set-up fee | building almost every day for weeks |
+
+Spot machines (Google's cheapest) can be taken back by the provider during a build; the
+build then resumes from its cache, but loses time.
+
+## Rough cost of M2
+
+These are estimates, to be replaced by real numbers after the first build.
+
+- **One full build** on a 32-core cloud machine: perhaps 4 to 8 hours including the first
+  download, so roughly **$3 to $10** at the hourly prices above, plus the disk.
+- **Keeping a 500 GB disk** between builds: in the order of **$25 to $60 per month**,
+  depending on the provider and disk type.
+- **M2 as a whole** (adapting redroid's device files to LineageOS, A-26) means many builds
+  over some weeks. By the hour that is likely **tens of dollars per month**. If builds run
+  daily, a monthly dedicated server can be cheaper and simpler.
+
+## Recommendation
+
+1. Start **by the hour** on one provider, with a persistent disk, and stop the machine
+   whenever no build runs. It is the cheapest way to learn the real build time.
+2. After the first builds, compare the real monthly bill with a dedicated server, and
+   switch if building has become daily.
+3. A region near the owner (India) keeps downloads of finished images to the laptop fast.
+
+## What the owner does, and what agents do
+
+- **Owner:** chooses the provider and the budget, creates the account, adds a payment
+  method and sets a spending limit or alert. Agents never create accounts, enter payment
+  details or start paid machines without the owner's explicit go-ahead.
+- **Agents, after that:** write the build recipe (M2 task list), and run builds only on a
+  machine the owner has created and approved, within the budget the owner set.
+
+## Sources
+
+- LineageOS, "Building for Emulator/AVD": <https://wiki.lineageos.org/emulator>
+- Google Cloud spot VM prices: <https://cloud.google.com/spot-vms/pricing>
+- DigitalOcean droplet prices: <https://www.digitalocean.com/pricing/droplets>
+- Vultr prices: <https://www.vultr.com/pricing/>
+- Azure prices (aggregator): <https://cloudprice.net/>
+- Hetzner 2026 prices (third party): <https://agentdeals.dev/hetzner-pricing-2026>,
+  <https://agentdeals.dev/vendor/hetzner>, <https://wz-it.com/en/blog/hetzner-cloud-vs-dedicated-server/>
