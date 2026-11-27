@@ -35,7 +35,7 @@ the design is changed.
 | A-21 | The owner has a real Android phone (ideally Android 14) that can be used with USB debugging as the reference. | Benchmark | yes | **partial** 2026-11-16 (phone is Android 12) |
 | A-22 | redroid's Android 12 image (`redroid/redroid:12.0.0-latest`, 769 MiB compressed for amd64 on Docker Hub, last updated 2024-05-28) boots on the owner's laptop and reaches the home screen. Needed for benchmark set A, and before Verone can offer Android 12. | Benchmark | yes | **pass** 2026-11-16 (restart and power-off from inside do not work) |
 | A-23 | The Android Emulator runs the Android 12 image without Google apps (`x86_64-31_r05.zip`, 626 MiB from `dl.google.com`) on the owner's laptop. | Benchmark | no | untested |
-| A-24 | Setting phone values (phone screen, phone device type and, if needed, a modem) before the first Google sign-in makes the Play Store treat the system as a phone. | M2 | yes | untested |
+| A-24 | Setting phone values (phone screen, phone device type and, if needed, a modem) before the first Google sign-in makes the Play Store treat the system as a phone. | M2 | yes | **pass** 2026-11-27 (the screen size decides; a modem is not needed) |
 | A-25 | Most of the lag on the reference laptop comes from the video path between phone and window, not from Android's own drawing. | M4 | yes | untested |
 | A-26 | The newest stable LineageOS builds for an x86-64 redroid-style container target with adapted redroid patches. | M2 | yes | untested |
 | A-27 | A modem simulator from AOSP (candidate: the one Cuttlefish uses) runs with the container engine, so the phone has a working modem without a fake carrier. | M2 | yes | untested |
@@ -405,6 +405,26 @@ modem. Next: M1-03 with a phone screen, then M1-04 per the table in `phases/m1.m
 - Reading: a modem is not needed for Google Play to treat the system as a phone. Next,
   M1-04 checks whether the screen at first contact decides (Waydroid was first seen
   full-screen).
+
+**A-24 pass (M1-04).** 2026-11-27, same image and throwaway account as M1-03, each
+phone with fresh data.
+
+| Test | Screen when Google first met the phone | Modem | Google Play on WhatsApp's page |
+|---|---|---|---|
+| A (M1-03) | 1080x2400 at 420 dpi, 411 dp | none | **phone**: plain "Install" |
+| B | 1366x768 at 160 dpi, 768 dp | none | **tablet**: "Install on tablet. More devices available." and the "Optimized for tablets" badge |
+| B restarted with its data, now 1080x2400 at 420 dpi | (first met at 768 dp) | none | "Install **on phone**. More devices available."; the "Optimized for tablets" badge stays |
+
+Screenshots: `tests/m1/results/m1-04-B-whatsapp.png` and
+`m1-04-B-then-phone-screen.png`. Reading: **the screen size decides** whether Google Play
+treats the system as a phone (under 600 dp) or a tablet, and it follows the current
+screen; a modem is not needed. Why the tablet badge stays after the change is not known:
+possibly because the account now also holds a tablet. Not fully explained either: in the
+Waydroid trial (A-19) the label stayed "tablet" after the window was made phone-shaped;
+there the size was changed inside Android with `wm` commands, not by the system's screen
+size, on a different Android and Google apps version. Consequence for M2 and M4: Verone
+sets a phone-sized screen when the phone starts, as the container engine does today, and
+never changes it later with `wm` overrides.
 
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
