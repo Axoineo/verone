@@ -42,6 +42,7 @@ the design is changed.
 | A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens. Google's setup wizard failed on redroid's AOSP image (A-15). | M3 | yes | untested |
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 | yes | untested |
 | A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). On 2026-11-25 none was published for Android 16 or 17. | M3 | yes | untested |
+| A-31 | Android 15 and newer boot in the container engine only when the host's kernel has loop devices and device-mapper available (modules `loop` and `dm_mod`). Verone's host check and first run must load them. | M2 | yes | **pass** 2026-11-27 (fails without, boots with) |
 
 ## Evidence
 
@@ -368,6 +369,30 @@ recorded. Not yet tested on a Verone phone.
   already the value.
 - Owner's verdict: not what Verone should be, because it felt like and was treated as a
   tablet. Follow-up in `phone-first-plan.md`.
+
+**A-24 (in progress, M1-02).** 2026-11-27, reference laptop, test image
+`verone-m1/gapps15:test` (redroid 15.0.0-latest by digest plus MindTheGapps
+15.0.0-x86_64-20250330, setup wizard off; `tests/m1/prepare.sh`), fresh data, Verone's
+default screen 720x1280 at 320 dpi, GPU on the Intel chip (`tests/m1/phone.sh`).
+Booted in 33 s. Declared: Android 15 (API 35), `userdebug`, model "redroid
+redroid15_x86_64", fingerprint `redroid/redroid_x86_64:15/BP1A.250505.005.D1/...:userdebug/test-keys`;
+device type `ro.build.characteristics=default`; 54 features, among them camera,
+accelerometer and compass, `handheld_core_hardware.xml`, and **no `telephony` feature**;
+`ro.radio.noril=yes` (the modem is switched off on purpose, although `vendor.ril-daemon`
+runs); smallest width 360 dp (phone-sized). The image's entrypoint passes `qemu=1`, but
+`ro.kernel.qemu` and `ro.boot.qemu` stay empty. Play Store and Google Play services are
+installed. So redroid's Android 15, like Waydroid, has the phone device type but no
+modem. Next: M1-03 with a phone screen, then M1-04 per the table in `phases/m1.md`.
+
+**A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
+ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
+(`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
+Failed to open loop-control: No such device`), and init rebooted with reason
+`bootstrap-apexd-failed`. The modules `loop` and `dm_mod` exist in the Arch kernel
+(`/lib/modules/7.3.4-arch1-2/kernel/drivers/block/loop.ko.zst`, `.../md/dm-mod.ko.zst`)
+but were not loaded. After `sudo modprobe loop dm_mod` the phone booted in 33 s. Android
+14 (Verone 0.1.0) did not need them. Loading lasts until the computer restarts; a file in
+`/etc/modules-load.d/` makes it permanent.
 
 ## Other Phase 0 findings
 
