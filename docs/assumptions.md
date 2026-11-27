@@ -36,7 +36,7 @@ the design is changed.
 | A-22 | redroid's Android 12 image (`redroid/redroid:12.0.0-latest`, 769 MiB compressed for amd64 on Docker Hub, last updated 2024-05-28) boots on the owner's laptop and reaches the home screen. Needed for benchmark set A, and before Verone can offer Android 12. | Benchmark | yes | **pass** 2026-11-16 (restart and power-off from inside do not work) |
 | A-23 | The Android Emulator runs the Android 12 image without Google apps (`x86_64-31_r05.zip`, 626 MiB from `dl.google.com`) on the owner's laptop. | Benchmark | no | untested |
 | A-24 | Setting phone values (phone screen, phone device type and, if needed, a modem) before the first Google sign-in makes the Play Store treat the system as a phone. | M2 | yes | **pass** 2026-11-27 (the screen size decides; a modem is not needed) |
-| A-25 | Most of the lag on the reference laptop comes from the video path between phone and window, not from Android's own drawing. | M4 | yes | untested |
+| A-25 | Most of the lag on the reference laptop comes from the video path between phone and window, not from Android's own drawing. | M4 | yes | **pass** 2026-11-27 (Android draws fast; a 30 Hz screen setting and software video compression caused the lag) |
 | A-26 | The newest stable LineageOS builds for an x86-64 redroid-style container target with adapted redroid patches. | M2 | yes | untested |
 | A-27 | A modem simulator from AOSP (candidate: the one Cuttlefish uses) runs with the container engine, so the phone has a working modem without a fake carrier. | M2 | yes | untested |
 | A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens. Google's setup wizard failed on redroid's AOSP image (A-15). | M3 | yes | untested |
@@ -425,6 +425,42 @@ there the size was changed inside Android with `wm` commands, not by the system'
 size, on a different Android and Google apps version. Consequence for M2 and M4: Verone
 sets a phone-sized screen when the phone starts, as the container engine does today, and
 never changes it later with `wm` overrides.
+
+**A-25 pass (M1-05, M1-06).** 2026-11-27, reference laptop, plain Android 15 image
+(no Google apps), phone screen 1080x2400 at 420 dpi, GPU drawing on the Intel chip, sound
+left out. `tests/m1/lag.sh`: 30 s of scripted scrolling in Settings while the window
+(scrcpy 5.0.1, display only) shows the phone. Raw data: `tests/m1/results/lag.tsv`.
+
+| Phone screen | Picture sent to the window | Android drew (30 s) | Frame time, median | Window frames/s while scrolling (median, best) | Phone container CPU | scrcpy CPU |
+|---|---|---|---|---|---|---|
+| 30 Hz (redroid default, as Verone 0.1.0) | full 1080x2400 | 899 | 9 ms | 26, 32 | 184% | 17% |
+| 30 Hz | 576x1280 | 863 | 7 ms | 28, 32 | 117% | 8% |
+| 30 Hz | 360x800 | 897 | 6 ms | 30, 31 | 87% | 6% |
+| 60 Hz (`androidboot.redroid_fps=60`) | full 1080x2400 | 1792 | 10 ms | 16, 23 | 189% | 13% |
+| **60 Hz** | **360x800** | 1764 | 6 ms | **42, 61** | 127% | 9% |
+
+- **Android's own drawing is fast:** 6 to 10 ms per frame, almost no slow frames.
+- **The phone's screen ran at 30 Hz** (`ro.boot.redroid_fps=30`, redroid's default; Verone
+  0.1.0 never set it), which capped everything at about 30 frames per second.
+- **The phone compresses every frame in software** (`google.h264.encoder`). At full size
+  and 60 Hz it cannot keep up (16 frames per second in the window, nearly two cores).
+- **60 Hz with a picture sized to the window** gave 42 frames per second (median, up to
+  61). The owner rated it **4 of 5, "nearly like a phone"**. The owner's earlier verdict
+  on Verone 0.1.0 (30 Hz, full picture), "everything lagging", is the baseline.
+- Not tried, with reasons: hardware decoding on the computer (the window program used only
+  6 to 17% of one core, so decoding is not the limit); software drawing in the phone
+  (measured in A-08).
+- Still missing for a steady 60: compression in hardware. The Intel chip supports H.264
+  encoding (`vainfo` on `/dev/dri/renderD128`: `VAProfileH264Main: VAEntrypointEncSlice`),
+  but the redroid image has no encoder that uses it; or no compression at all, by handing
+  frames straight to the window.
+- Method notes: the first baseline run is invalid. Scripted swipes plus the window's own
+  mouse input crashed Android 15's input dispatcher (`addPointers - overlap with
+  incoming pointers`, `system_server` aborted), so the window now runs display-only
+  (`--no-control`) during measurements. The graphics allocator
+  (`android.hardware.graphics.allocator@2.0`) crashed 7 times during start-up with SIGFPE
+  on the Intel GPU path, never during a measurement. On Android 15, scrcpy's sound capture
+  failed ("Could not read audio: -4"); sound is A-10.
 
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages

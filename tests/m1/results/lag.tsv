@@ -1,0 +1,7 @@
+date	label	phone_frames	slow_frames	median_frame	window_fps	decoding	phone_cpu_pct	scrcpy_cpu_pct	scrcpy_options
+2026-11-27T23:40:04+05:30	baseline 1080x2400, GPU Intel, default scrcpy	2	1	46ms	2	software	81	0	
+2026-11-27T23:41:50+05:30	baseline 1080x2400, GPU Intel, default scrcpy	899	1	9ms	21	software	184	17	
+2026-11-27T23:43:02+05:30	max-size 1280 (picture 1280 tall), GPU Intel	863	0	7ms	24	software	117	8	--max-size=1280
+2026-11-27T23:43:41+05:30	max-size 800 (picture 800 tall), GPU Intel	897	0	6ms	26	software	87	6	--max-size=800
+2026-11-27T23:45:16+05:30	60 Hz phone, picture full, GPU Intel	1792	11	10ms	14	software	189	13	
+2026-11-27T23:45:55+05:30	60 Hz phone, picture 800, GPU Intel	1764	9	6ms	38	software	127	9	--max-size=800
