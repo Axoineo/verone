@@ -5,3 +5,8 @@ date	label	phone_frames	slow_frames	median_frame	window_fps	decoding	phone_cpu_p
 2026-11-27T23:43:41+05:30	max-size 800 (picture 800 tall), GPU Intel	897	0	6ms	26	software	87	6	--max-size=800
 2026-11-27T23:45:16+05:30	60 Hz phone, picture full, GPU Intel	1792	11	10ms	14	software	189	13	
 2026-11-27T23:45:55+05:30	60 Hz phone, picture 800, GPU Intel	1764	9	6ms	38	software	127	9	--max-size=800
+2026-11-28T00:03:27+05:30	Verone 60 Hz, 720x1280, picture full	1829	3	7ms	47	software	177	16	
+2026-11-28T00:04:08+05:30	Verone 60 Hz, 720x1280, picture --max-size=1024	1851	1	6ms	46	software	176	16	--max-size=1024
+2026-11-28T00:04:47+05:30	Verone 60 Hz, 720x1280, picture --max-size=800	1813	1	5ms	50	software	172	18	--max-size=800
+2026-11-28T00:06:05+05:30	Verone 60 Hz, 1080x2400, picture --max-size=1280	1811	1	7ms	46	software	182	17	--max-size=1280
+2026-11-28T00:06:44+05:30	Verone 60 Hz, 1080x2400, picture --max-size=1024	1795	1	6ms	50	software	175	19	--max-size=1024

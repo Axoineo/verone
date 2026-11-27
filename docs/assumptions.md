@@ -454,6 +454,12 @@ left out. `tests/m1/lag.sh`: 30 s of scripted scrolling in Settings while the wi
   encoding (`vainfo` on `/dev/dri/renderD128`: `VAProfileH264Main: VAEntrypointEncSlice`),
   but the redroid image has no encoder that uses it; or no compression at all, by handing
   frames straight to the window.
+- M1-08, 2026-11-28, real Verone phones (Android 14 image, Verone built from branch
+  `m1/two-answers`, GPU on the Intel chip, 60 Hz): at Verone's default 720x1280 the
+  window ran at a median of 56 frames per second (best 61) with the full picture, 54
+  with a 1024-pixel limit and 59 with 800; at 1080x2400 it ran at 53 with a 1280-pixel
+  limit and **59 (best 61) with 1024**. Verone now starts phones at 60 Hz and
+  `verone open` limits the picture to 1024 pixels unless the user chooses a size.
 - Method notes: the first baseline run is invalid. Scripted swipes plus the window's own
   mouse input crashed Android 15's input dispatcher (`addPointers - overlap with
   incoming pointers`, `system_server` aborted), so the window now runs display-only
