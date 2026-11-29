@@ -33,6 +33,13 @@ directly.
 Spot machines (Google's cheapest) can be taken back by the provider during a build; the
 build then resumes from its cache, but loses time.
 
+### Free credits (checked 2026-11-29)
+
+| Option | What it gives | Fits? |
+|---|---|---|
+| **Google Cloud free trial** | $300 of credit for 90 days for a new customer; no GPUs and no quota increases during the trial; one guide says at most 12 processor cores at once (not confirmed on Google's own pages) | **Yes, likely.** A machine with 8 cores and 64 GB plus a 500 GB disk fits the trial's limits. Builds are slower than on 32 cores, but the credit should cover M2's first builds. One trial per customer. |
+| **Google Colab (free)** | about 12.7 GB of memory and 107.7 GB of disk (seen in the owner's account on 2026-11-29), usually 2 processor cores; limits are not published and change | **No.** Too little disk (LineageOS needs about 400 GB) and memory (64 GB recommended), very slow with 2 cores, and the disk is wiped when the session ends. Colab's rules forbid using several accounts to get around its limits, and two accounts cannot be joined into one bigger machine anyway. |
+
 ## Rough cost of M2
 
 These are estimates, to be replaced by real numbers after the first build.
@@ -47,8 +54,10 @@ These are estimates, to be replaced by real numbers after the first build.
 
 ## Recommendation
 
-1. Start **by the hour** on one provider, with a persistent disk, and stop the machine
-   whenever no build runs. It is the cheapest way to learn the real build time.
+1. Start on the **Google Cloud free trial** (one account, the owner's), with a machine of
+   up to the trial's core limit, 64 GB of memory and a 500 GB disk, stopped whenever no
+   build runs. If the trial is not available, start **by the hour** on one provider the
+   same way. Either is the cheapest way to learn the real build time.
 2. After the first builds, compare the real monthly bill with a dedicated server, and
    switch if building has become daily.
 3. A region near the owner (India) keeps downloads of finished images to the laptop fast.
@@ -68,5 +77,9 @@ These are estimates, to be replaced by real numbers after the first build.
 - DigitalOcean droplet prices: <https://www.digitalocean.com/pricing/droplets>
 - Vultr prices: <https://www.vultr.com/pricing/>
 - Azure prices (aggregator): <https://cloudprice.net/>
+- Google Cloud free trial: <https://docs.cloud.google.com/free/docs/free-cloud-features>;
+  the 12-core limit is from a third-party guide, <https://www.cyberexcuse.org/google-cloud-free-tier-guide/>
+- Colab rules: <https://research.google.com/colaboratory/faq.html> (disallowed activities
+  include working around limits with multiple accounts; limits are not published)
 - Hetzner 2026 prices (third party): <https://agentdeals.dev/hetzner-pricing-2026>,
   <https://agentdeals.dev/vendor/hetzner>, <https://wz-it.com/en/blog/hetzner-cloud-vs-dedicated-server/>
