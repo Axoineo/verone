@@ -482,6 +482,25 @@ The Google Cloud command-line tool 594.0.1 is on the owner's laptop in `~/google
 (usage reporting off), signed in by the owner. Note: an install run over SSH hung when the
 connection dropped; long jobs now run on the machine with `nohup` and a log file.
 
+**A-26 (in progress, M2-02): source and patches.** 2026-11-29, build machine.
+LineageOS `lineage-23.2` (Android 16) synced shallowly (`repo init --depth=1`) with
+redroid's components for Android 16 (`device_redroid` branch `redroid-16.0.0`,
+`device_redroid-prebuilts`, `redroid-c2`, `redroid-omx`, `vendor_redroid`; local
+manifest in `tests/m2/sync-lineage-redroid.sh`). 151 GB on disk.
+
+- Lessons: Google's AOSP server answered "429 too many requests" to 16 parallel
+  fetches; `repo` then fell back to full-history fetches (the Rust and Clang prebuilts
+  grew to 71 and 55 GB instead of about 1 to 2 GB). Interrupting fetches left 11
+  projects that could not be checked out; they had to be deleted and fetched again
+  (`tests/m2/repair-projects.sh`). What works: `-j2`, `--retry-fetches=5`, and a
+  success check on `repo sync`'s exit status. The first script wrongly reported success
+  because it only checked that `build/envsetup.sh` existed.
+- redroid's `android-16.0.0_r2` patches on LineageOS 23.2, applied with `git am --3way`:
+  **18 of 22 apply**. Not applying, because LineageOS changed the same code:
+  `packages/modules/Connectivity` 0001 (fix booting) and 0002 (ignore
+  nativeSynchronizeKernelRCU error), `system/bpf` 0001 (fix booting), `system/core`
+  0001 (fix booting). These are ported by hand in M2-03.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
