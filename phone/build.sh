@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Builds Verone Phone on the build machine (M2-03). Run with nohup; logs to ~/m2-03.log.
+# Expects the LineageOS tree from tests/m2/sync-lineage-redroid.sh in ~/lineage and this
+# folder (phone/) copied to ~/verone-phone.
+set -uo pipefail
+TREE="$HOME/lineage"
+HERE="$HOME/verone-phone"
+OUT_TAR="$HOME/verone-phone-lineage-23.2.tar.lz4"
+stamp() { echo "[$(date -u +%H:%M:%S)] $*"; }
+. "$HOME/.profile"
+
+stamp "device files"
+rm -rf "$TREE/device/verone" && cp -r "$HERE/device/verone" "$TREE/device/verone"
+
+stamp "ported patches (redroid's patches that do not apply to LineageOS as they are)"
+cd "$HERE/patches/lineage-23.2" || exit 1
+while read -r patch; do
+  project=$(dirname "$patch")
+  if git -C "$TREE/$project" apply --check -R "$HERE/patches/lineage-23.2/$patch" >/dev/null 2>&1; then
+    echo "already applied  $patch"
+  elif git -C "$TREE/$project" am -q --3way "$HERE/patches/lineage-23.2/$patch"; then
+    echo "applied          $patch"
+  else
+    git -C "$TREE/$project" am --abort >/dev/null 2>&1
+    stamp "BUILD-FAILED: patch does not apply: $patch"; exit 1
+  fi
+done < <(find . -name '*.patch' | sed 's|^\./||' | sort)
+
+cd "$TREE"
+. build/envsetup.sh
+lunch lineage_verone_x86_64-userdebug || { stamp "BUILD-FAILED: lunch"; exit 1; }
+SECONDS=0
+stamp "build started on $(nproc) cores"
+m -j"$(nproc)" || { stamp "BUILD-FAILED: m after $((SECONDS / 60)) min"; exit 1; }
+stamp "build took $((SECONDS / 60)) min"
+
+stamp "packaging the container file system"
+P="$TREE/out/target/product/redroid_x86_64"
+cd "$P" || exit 1
+mkdir -p system vendor
+sudo mount -o ro,loop system.img system && sudo mount -o ro,loop vendor.img vendor || { stamp "BUILD-FAILED: mount"; exit 1; }
+sudo tar --xattrs -c vendor -C system --exclude="./vendor" . | lz4 -1 -q > "$OUT_TAR"
+sudo umount system vendor
+stamp "image file $(du -h "$OUT_TAR" | cut -f1): $OUT_TAR"
+stamp "ccache: $(ccache -s | grep -E "Hits|Cache size" | tr -s " " | tr "\n" ";")"
+stamp "disk: $(df -h / | awk 'NR==2 {print $3 " used, " $4 " free"}')"
+stamp "BUILD-DONE"
