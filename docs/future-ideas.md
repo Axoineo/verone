@@ -4,6 +4,9 @@ Ideas that would make Verone more useful but are not scheduled. Nothing here is 
 commitment. An idea enters `roadmap.md` only after the owner approves it; until then
 agents must not build it.
 
+The "Earliest" column uses the earlier phase numbers; `roadmap.md` maps them to the
+current milestones.
+
 Size: **S** fits inside an existing phase, **M** is a noticeable addition to a phase,
 **L** is close to a phase of its own.
 "Earliest" is the first phase whose foundations the idea needs.

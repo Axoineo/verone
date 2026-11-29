@@ -73,6 +73,15 @@ verone open work
 verone open work -- --max-fps=30 --always-on-top
 ```
 
+To keep the window smooth, Verone asks for a picture at most 1024 pixels tall: the
+phone compresses every frame in software, and a smaller picture lets it keep up at 60
+frames per second. On a large monitor you can ask for more, or for the full size:
+
+```bash
+verone open work -- --max-size=1600
+verone open work -- --max-size=0
+```
+
 Closing the window does not stop the phone.
 
 ### `verone adb <id> -- <adb arguments>`

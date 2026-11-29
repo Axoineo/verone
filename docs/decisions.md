@@ -12,7 +12,7 @@ stop and raise it with the owner.
 | D-001 | 2026-11-13 | Linux first, then self-hosted server, then Windows. Windows will not depend on WSL2. | accepted |
 | D-002 | 2026-11-14 | Container engine (redroid) first. A virtual-machine engine is added later as a full-fidelity mode. All code talks to engines through one interface so the second engine plugs in. | accepted |
 | D-003 | 2026-11-14 | The server edition is self-hosted: the owner or their team runs it for themselves. No public multi-tenant hosting. | accepted |
-| D-004 | 2026-11-14 | Early phases use prebuilt Android images, modified on the user's machine. Verone's own image, built on a rented server, comes in a later phase. | accepted |
+| D-004 | 2026-11-14 | Early phases use prebuilt Android images, modified on the user's machine. Verone's own image, built on a rented server, comes in a later phase. | superseded by D-018 |
 | D-005 | 2026-11-14 | Verone identifies itself honestly. No fingerprint spoofing, no integrity or attestation bypass. Each user registers their own device with Google if they want Google apps. | accepted |
 | D-006 | 2026-11-14 | If Google does not use an honestly identified Verone for sign-in prompts, the project continues and documents prompts as unsupported. | accepted |
 | D-007 | 2026-11-14 | Verone has its own lock: phone storage is encrypted and unlocked by a Verone password, independent of the computer login. | accepted |
@@ -22,10 +22,15 @@ stop and raise it with the owner.
 | D-011 | 2026-11-14 | Core language is Rust: one `verone-core` library, a `verone` command-line tool, and a desktop app built with Tauri on top of the same library. | accepted |
 | D-012 | 2026-11-14 | Supported container runtimes: Docker first; Podman evaluated in Phase 0 (assumption A-11) and added if it works. | accepted |
 | D-013 | 2026-11-14 | The project licence is Apache-2.0, replacing the MIT licence the repository started with. The copyright notice is in `NOTICE`. | accepted |
-| D-014 | 2026-11-14 | Google apps are optional. First-run offers "with Google" or "without Google"; a Google-free phone is a fully supported mode, not a fallback. | accepted |
+| D-014 | 2026-11-14 | Google apps are optional. First-run offers "with Google" or "without Google"; a Google-free phone is a fully supported mode, not a fallback. | accepted; first-run order changed by D-020 |
 | D-015 | 2026-11-14 | Verone collects no usage data. | accepted |
 | D-016 | 2026-11-16 | Progress towards "behave like a phone" is measured with a public, repeatable benchmark (`benchmark.md`) that scores Verone, redroid, the Android Emulator, Cuttlefish and Waydroid against a real phone. It runs at the end of every phase and all results are published, including unfavourable ones. | accepted |
 | D-017 | 2026-11-17 | On Android versions whose init ignores restart and power-off requests (Android 12 today), a small helper container, `verone-power`, notices the request and ends the phone with the same exit codes Android 14 produces. Design: `design/android-12-power.md`. | accepted |
+| D-018 | 2026-11-25 | Verone builds its own phone system, "Verone Phone", from LineageOS, configured as a phone (phone device type, phone screen, a virtual modem, virtual sensors) for the container engine. This comes before the desktop app. Supersedes D-004. Plan: `phone-first-plan.md`. | accepted |
+| D-019 | 2026-11-25 | One Android version, chosen by Verone: the newest that passes Verone's tests. Users do not pick versions. Android 12 support stays for internal tests only (D-017). | superseded by D-022 |
+| D-020 | 2026-11-25 | Google services are the recommended choice at first run. Google's apps are still fetched on the user's computer after the user agrees (D-008), and the user registers the device with Google (D-005). Whether a Google-free phone stays a supported mode (D-014) is for the owner to decide. | accepted |
+| D-021 | 2026-11-25 | The phone reaches the computer (clipboard, files, notifications, links, camera, microphone, location) only through capabilities the user grants, each off until allowed. The app states plainly that permissions are not a security wall while the container is privileged. | accepted |
+| D-022 | 2026-11-25 | Users choose the Android version during Verone's setup. The newest version is the default and recommended choice. Verone offers only versions it builds and tests; the first Verone Phone build (M2) is the newest LineageOS, and more versions are added as choices afterwards. Supersedes D-019. | accepted |
 
 ## Reasons
 
@@ -68,3 +73,23 @@ request and make the real `reboot` system call, which the kernel turns into the 
 exit codes 129 and 130 that Verone already handles for Android 14. It needs no new
 download. The cost is one more privileged container and a shutdown that is abrupt
 (after a `sync`) rather than clean; both are stated in the design.
+
+**D-018 to D-021 (accepted by the owner on 2026-11-25).** On 2026-11-22 the owner tried Verone 0.1.0 and found it
+unusable (lag, old interface, a browser that cannot download, no Google). On 2026-11-23
+the owner tried Waydroid's LineageOS with Google: Google worked, but Google Play treated
+it as a tablet. The owner's goal is an easy, light, smooth phone that is a phone by
+system, built from open source, with Google, usable by developers instead of the
+emulator, and reaching the computer only with permission. A prebuilt image cannot
+declare a phone's hardware, so an own build moves to the front. Reasons and trade-offs
+are in `phone-first-plan.md`.
+
+**D-022.** On 2026-11-25 the owner said: "user can choose which Android version they want
+during Verone setup", with the latest version used. D-019 had recorded the opposite, from
+a misreading of the owner's words of 2026-11-22 ("we're giving so much freedom to our
+user, they can even decide which Android version they want in Verone"). Each version
+offered is its own Verone Phone build to make, test and keep up to date, so versions are
+added one at a time, newest first.
+
+**D-016 status (2026-11-22).** The owner paused the benchmark until there is a first
+version the owner is satisfied with. The decision stands; the runner in `tests/bench/`
+is unfinished and not committed.

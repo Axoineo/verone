@@ -1,204 +1,193 @@
 # Roadmap
 
-Status: **in use** (updated 2026-11-15). Phase 0 is mostly complete, Phase 1 is built.
+Status: **in use**. Rewritten on 2026-11-25 after the owner accepted the
+[phone-first plan](phone-first-plan.md) (decisions D-018 to D-022). Phase 0 is done,
+Phase 1 is built and released as 0.1.0, and milestone M1 is done (2026-11-27).
 
 ## How to work from this roadmap
 
-- Phases run in order. A phase starts only when the previous phase's exit test passes.
-- Before a phase starts, the designer writes its detailed task list in
-  `docs/phases/phase-N.md`: one task per unit of work, each with an ID, the files it
+- Milestones run in order. One starts only when the previous one's exit test passes,
+  unless the owner decides otherwise.
+- Every milestone ends with something the owner can see and judge on the phone, not
+  only internal work (see `phone-first-plan.md`).
+- Before a milestone starts, the designer writes its task list in
+  `docs/phases/<id>.md`: one task per unit of work, each with an ID, the files it
   touches and an acceptance test. Agents work from that file, not from this overview.
 - Every task ends with its acceptance test passing on the owner's laptop (8 GB RAM).
 - Results of assumption tests go into `assumptions.md` with date and evidence.
 - A task that would contradict `decisions.md` or `vision-and-scope.md` stops and goes to the owner.
-- No time estimates are given here. Phase 0 will show how fast the work really moves.
+- No time estimates are given here.
 
-## Phases at a glance
+## At a glance
 
-| Phase | Name | Outcome |
-|---|---|---|
-| 0 | Proof | Every blocking assumption tested; go or change the design. |
-| 1 | Core and command line | `verone` creates, starts, stops, resets and lists phones. **Built; released as 0.1.0 when the owner tags it.** |
-| 2 | Desktop app | A phone in a window, usable without a terminal. |
-| 3 | Phone fidelity and lock | First-boot setup, optional Google apps, encrypted storage, backups, camera. |
-| 4 | Developer and tester toolkit | Many phones, snapshots, profiles, automation, CI. |
-| 5 | Verone's own Android image | Release-quality system built for Verone. |
-| 6 | Self-hosted server | Phones on a server, reached from a browser or the app. |
-| 7 | VM engine | Full-fidelity phones with their own Android kernel. |
-| 8 | Windows | Native Windows app on the VM engine. |
+| ID | Name | Outcome | Status |
+|---|---|---|---|
+| 0 | Proof | Every blocking assumption tested. | done |
+| 1 | Core and command line | `verone` creates, starts, stops, resets and lists phones. | built, released as 0.1.0 |
+| M1 | Two answers on the laptop | The screen size decides phone or tablet; the lag came from a 30 Hz screen and software video compression. | done 2026-11-27 |
+| **M2** | Verone Phone, first build | Our own LineageOS phone system boots in Verone. Needs a rented build server. | **next** (needs the build server budget) |
+| M3 | Google on Verone Phone | Google sign-in; the Play Store offers phone apps. | |
+| M4 | The app, version 0.2 | A non-technical user installs one package and reaches a phone with Google, without a terminal. | |
+| M5 | Bridge to the computer | Clipboard, files, notifications, links, camera, microphone, location, each behind a permission. | |
+| M6 | Developer mode | Verone as a developer's phone instead of the emulator. | |
+| L1 | Lock and backups | Encrypted phone storage with its own password; encrypted backups. | later |
+| L2 | Self-hosted server | Phones on a server, reached from a browser or the app. | later |
+| L3 | VM engine | Phones with their own Android kernel and real isolation. | later |
+| L4 | Windows | Native Windows app on the VM engine. | later |
 
-Packaging, user documentation and release work run inside every phase from Phase 1 on.
+Packaging, user documentation and release work run inside every milestone.
 
-The [phone fidelity benchmark](benchmark.md) (D-016) is run at the end of
-every phase, so each phase's progress towards "behave like a phone" is measured against
-a real phone and against other virtual Android systems.
+Older documents use the earlier phase numbers. They map as follows: Phase 2 (desktop
+app) → M1b and M4; Phase 3 (fidelity and lock) → Google in M3, camera, microphone and
+notifications in M5, lock and backups in L1; Phase 4 (developer toolkit) → M6; Phase 5
+(own image) → M2; Phase 6 → L2; Phase 7 → L3; Phase 8 → L4.
+
+The [phone fidelity benchmark](benchmark.md) (D-016) is **paused** by the owner (since
+2026-11-22) until a first version the owner is satisfied with exists, at the earliest
+after M4. It then runs at the end of every milestone.
 
 ---
 
-## Phase 0 — Proof
+## Phase 0 — Proof (done)
 
-Purpose: replace guesses with measurements before any product code is written.
-Detailed steps: [phases/phase-0.md](phases/phase-0.md).
+Every blocking assumption for Phase 1 was tested on the owner's laptop. Steps:
+[phases/phase-0.md](phases/phase-0.md); results: `assumptions.md`.
 
-Owner prerequisite: at least 8 GB free on the root partition, where the container
-runtime stores images on the owner's laptop. One Android image needs about 3 GB.
+## Phase 1 — Core and command line (built, 0.1.0)
 
-Work:
+`verone-core` with the engine interface and the container engine; `verone doctor`;
+`verone create | start | stop | restart | list | info | reset | delete | open | adb |
+install`; image download pinned by digest; automatic return after a restart inside
+Android; clean shutdown; adb reachable locally only; tests that boot real phones; Arch
+package. Tasks: [phases/phase-1.md](phases/phase-1.md). Added after 0.1.0: Android 12 for
+internal tests with the power watcher (D-017), and the `verone open` window fix.
 
-- Test assumptions A-02, A-03, A-07, A-08, A-10, A-11, A-14 on the owner's laptop.
-- Test A-04, A-05, A-06, A-15 (Google apps path) with a throwaway Google account.
-- Test A-09 (encrypted storage) with at least two candidate mechanisms.
-- Check A-12 (binder on other distributions) by inspecting their kernel packages; confirm
-  on a non-Arch system if one is available.
-- Check that the name "Verone" is free to use for software: trademark registers, package
-  repositories, existing projects.
-- Record every result in `assumptions.md`.
+The owner's verdict on 0.1.0 (2026-11-22): not usable as a phone. That led to the
+phone-first plan.
 
-Exit test: every assumption marked "blocking" for Phase 1 has passed, or the owner has
-approved a design change. Proposed decisions D-011 to D-014 are accepted or replaced.
+## M1 — Two answers on the laptop
 
-## Phase 1 — Core and command line
+Purpose: answer the two questions that decide M2 and M4, without spending money.
+Tasks: [phases/m1.md](phases/m1.md).
 
-Status 2026-11-15: all tasks are done and the exit test passes on the reference
-laptop, including with the packaged binary. Remaining owner steps: install the package
-once to confirm it, and create the `v0.1.0` tag.
+- **M1a, phone identity (A-24):** which settings make the Play Store treat the system as
+  a phone.
+- **M1b, lag (A-25):** where the lag between phone and window comes from, and which
+  display path is smooth.
 
-Purpose: the engine layer and a complete command-line tool. Everything later sits on this.
-Detailed tasks: [phases/phase-1.md](phases/phase-1.md).
+Exit test: A-24 and A-25 have results with evidence; the owner has seen both results;
+`phone-first-plan.md` states what M2 must build in and which display path M4 uses.
 
-Deliverables:
+## M2 — Verone Phone, first build
 
-- `verone-core` with the engine interface and the container engine.
-- `verone doctor`: host checks with a specific fix for each failure.
-- `verone create | start | stop | restart | list | info | reset | delete`.
-- `verone open`: show a running phone using the system's scrcpy.
-- Image download with progress and checksum verification.
-- Automatic return after a restart requested inside Android.
-- Clean shutdown of Android on `verone stop` (the runtime's own stop only kills it).
-- adb reachable locally only; optional `127.0.0.1` port for IDEs.
-- Automated tests that boot a real phone.
-- Install instructions for Arch; first tagged release.
-
-Exit test: on a fresh supported system, `verone doctor`, `verone create`, `verone start`
-and `verone open` give a working phone; after `stop` and `start` an installed app is
-still there; after `reset` it is gone.
-
-## Phase 2 — Desktop app
-
-Purpose: the experience for people who never open a terminal.
-
-Starts with an experiment on A-13 (showing the screen inside the app window).
+Purpose: Verone's own phone system (D-018). Needs a rented build server (budget: owner).
 
 Deliverables:
 
-- App window with the phone screen and a side toolbar: power, volume, rotate, back,
-  home, recent apps, screenshot.
-- First-run flow: host check, image download, create first phone.
+- A reproducible build recipe for LineageOS as a phone for the container engine
+  (A-26): phone device type, a phone-sized screen set at start (A-24), a 60 Hz screen
+  and hardware video compression (A-25), virtual sensors. The modem (A-27) is not needed
+  for Google to see a phone and moves to later. See "M1 results" in
+  `phone-first-plan.md`.
+- LineageOS's own apps and setup screens; settings that cannot work (SIM, mobile data)
+  hidden or explained.
+- Images published by the project with no Google software inside (D-008), pinned by
+  digest like today's images.
+- Verone Phone on the newest Android first (LineageOS 24, Android 17); the user chooses
+  among the versions Verone offers (D-022).
+
+Exit test: `verone start` boots Verone Phone on the owner's laptop; the owner sees the
+modern home screen, the setup screens, and a file downloaded in the browser.
+
+## M3 — Google on Verone Phone
+
+Purpose: the owner's must-have, Google services (D-020).
+
+Deliverables:
+
+- Google's apps added on the user's computer after the user agrees, from a
+  better-trusted source than in Phase 0 (risk register). No x86-64 package for Android 16
+  or 17 was published as of 2026-11-25 (A-30): find or build one.
+- Google's setup screens working (A-28; failed on redroid in A-15).
+- Guidance through Google's device-registration page (D-005).
+
+Exit test: the owner signs in with Google; the Play Store offers phone apps (WhatsApp
+without "Install on tablet"); Chrome and Gmail work; an app installs from the Play Store.
+
+## M4 — The app, version 0.2
+
+Purpose: the experience for people who never open a terminal. Starts from the M1b
+result for the display path.
+
+Deliverables:
+
+- Desktop app (Tauri, D-011): a phone-shaped, movable window with a side toolbar (power,
+  volume, rotate, back, home, recent apps, screenshot); sound; keyboard and mouse wheel.
+- First run: host check with fixes (including firewalls), choice of Android version (the
+  newest is the default, D-022), download of Verone Phone, "Set up Google" as the
+  recommended choice, first phone created.
 - Phone list: create, rename, start, stop, reset, delete.
-- Clipboard shared both ways; drag a file or APK onto the phone.
-- A shared folder between the computer and the phone.
-- Screen recording to a video file.
-- All interface text translatable; English first.
-- No usage data collected or sent anywhere.
-- Sound from the phone; keyboard and mouse wheel input.
-- GPU acceleration when available, software rendering otherwise.
-- Settings: screen size and density, memory limit, start with the computer.
-- Packages: AppImage and Arch package; others as contributors appear.
+- Updating Verone Phone to a newer image without losing the phone's data.
+- Install without Docker knowledge: compare Podman (A-11) with a small Verone system
+  service set up by the package; choose one.
+- Packages: Arch package and one more format for other distributions; interface text
+  translatable, English first; no usage data (D-015).
 
-Exit test: a non-technical user installs the package, follows the first-run flow and
-reaches a running phone without using a terminal.
+Exit test: a non-technical friend installs one package, follows the first run and
+reaches a phone with Google, never opening a terminal. The owner then decides whether
+0.2 is the first version that satisfies us; if so, the benchmark resumes.
 
-## Phase 3 — Phone fidelity and lock
+## M5 — Bridge to the computer
 
-Purpose: behave like a phone someone could rely on.
+Purpose: the phone works with the computer, only with permission (D-021).
 
-Deliverables:
+Deliverables: a Verone app inside the phone and a private channel to the desktop app
+(A-29); clipboard both ways; files by drag and drop and a shared folder; notifications
+on the desktop; links opened across; the laptop's camera (A-16) and microphone;
+approximate location. Each off until allowed, with a settings page to change it. The
+security limit is stated in the app (privileged container).
 
-- "With Google" and "without Google" at phone creation (D-014). The Google path builds
-  the image locally and walks the user through device registration (D-005, D-008).
-- First-boot setup wizard where the image provides one.
-- Verone lock (D-007): encrypted storage, password, auto-lock, lock on app close.
-- Encrypted backup and restore; export to a file.
-- Camera from the computer's webcam (A-16); scan a QR code from the computer screen.
-- Microphone; notifications shown on the desktop; battery and location shown sensibly.
-- Hide or disable settings that cannot work (SIM, mobile data) as far as a prebuilt image allows.
-- User guide, including the security statement and known app limits.
+Exit test: the owner grants clipboard and files, copies text both ways and drops an APK
+that installs; with camera access refused, no app sees a camera.
 
-Exit test: a user sets up a phone with an account, locks it, restores it from a backup
-on a second machine and finds everything intact; the data on disk is unreadable without
-the password.
+## M6 — Developer mode
 
-## Phase 4 — Developer and tester toolkit
+Purpose: developers test on Verone instead of the emulator.
 
-Purpose: make Verone the easiest Android target for people who build and test apps.
+Deliverables: Android Studio and `adb` see the phone; logs, screenshots and screen
+recording from the app; APK drop; phone sizes and densities; several phones at once;
+snapshots and temporary phones; network conditions (proxy, offline, slow) for one's own
+apps; headless mode and a container image for CI; developer guide.
 
-Deliverables:
+Exit test: a developer friend runs their app from Android Studio on Verone, and a CI
+job creates a phone, installs an app, runs its tests and removes the phone.
 
-- Several phones running at once; device profiles (sizes, densities, Android versions).
-- Snapshots: save, restore, clone a phone.
-- Temporary phones: created for one session and erased when closed.
-- Root access switchable per phone; clear labelling of a rooted phone.
-- Network controls for testing one's own apps: proxy, offline, slow network, custom
-  certificate authority.
-- Scripted setup: a file that describes a phone and what to install on it.
-- Headless mode and a container image for use in CI.
-- Local API that the app and scripts share.
-- Developer guide and example CI configuration.
+## L1 — Lock and backups (later)
 
-Exit test: a CI job creates a phone from a script, installs an app, runs its tests and
-tears the phone down, with no display attached.
+Verone lock (D-007): encrypted storage (A-09), password, auto-lock; encrypted backup and
+restore to a file. Exit test: a backup restores on a second machine; the data on disk is
+unreadable without the password.
 
-## Phase 5 — Verone's own Android image
+## L2 — Self-hosted server (later)
 
-Purpose: remove the limits of prebuilt images. Needs a rented build server (D-004).
+`verone serve` with an authenticated API; browser and app connect over an encrypted
+connection; users, permissions and an audit log for a team (D-003). Exit test: a remote
+phone is used from a browser; an unauthenticated visitor reaches nothing.
 
-Deliverables:
+## L3 — VM engine (later)
 
-- Reproducible build recipe; images published by the project for each supported Android version.
-- Release-type build, modern launcher, clean app set, phone-appropriate settings.
-- Camera and other hardware support built in.
-- Update mechanism: new system image, same data.
+A second engine with its own Android kernel behind the same interface (D-002): real
+isolation for security work and for untrusted apps, and the base for Windows. Exit
+test: the Phase 1 exit test passes on the VM engine with no change to front-end code.
 
-Exit test: a phone created from Verone's image passes the Phase 1 to 3 exit tests and
-updates to a newer image without losing data.
+## L4 — Windows (later)
 
-## Phase 6 — Self-hosted server
-
-Purpose: phones that live on the owner's or a team's server (D-003).
-
-Deliverables:
-
-- `verone serve`: background service with an authenticated API.
-- Web client and desktop-app connection to remote phones; encrypted transport.
-- Users and permissions suitable for a team; audit log.
-- Resource limits per phone; installation guide for a clean server.
-
-Exit test: a phone on a remote server is used from a browser on another machine over
-an encrypted, authenticated connection; an unauthenticated visitor reaches nothing.
-
-## Phase 7 — VM engine
-
-Purpose: full fidelity for security work and the foundation for Windows.
-
-Deliverables:
-
-- Second engine behind the existing interface, with its own Android kernel.
-- Engine choice per phone in the app and command line.
-- Documented comparison of what each engine does and does not reproduce of a real phone.
-
-Exit test: the Phase 1 exit test passes on the VM engine with no change to front-end code.
-
-## Phase 8 — Windows
-
-Purpose: native Windows application without WSL2 (D-001).
-
-Deliverables: Windows port of the app on the VM engine; installer; Windows user guide.
-
-Exit test: the Phase 2 exit test passes on Windows 11.
+Native Windows app on the VM engine, without WSL2 (D-001). Exit test: the M4 exit test
+passes on Windows 11.
 
 ---
 
 ## Not scheduled
 
 Ideas kept for later are listed in [future-ideas.md](future-ideas.md). Each needs the
-owner's approval before entering a phase.
+owner's approval before entering a milestone.

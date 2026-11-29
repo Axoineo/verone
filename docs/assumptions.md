@@ -15,26 +15,34 @@ the design is changed.
 | A-01 | A redroid container boots Android to the home screen on a current desktop Linux kernel. | Phase 1 | yes | **pass** 2026-11-13 |
 | A-02 | The container gets working internet through the runtime's normal network. | Phase 1 | yes | **pass** 2026-11-14 |
 | A-03 | Data survives stop and start. A restart requested inside Android comes back automatically with a restart policy. | Phase 1 | yes | **pass** 2026-11-14 |
-| A-04 | Google apps can be added to a prebuilt image entirely on the user's machine, and the Play Store opens. | Phase 3 | no | **pass** 2026-11-15 |
-| A-05 | Google sign-in works after the user registers the device on Google's uncertified-device page. | Phase 3 | no | untested |
+| A-04 | Google apps can be added to a prebuilt image entirely on the user's machine, and the Play Store opens. | M3 | no | **pass** 2026-11-15 |
+| A-05 | Google sign-in works after the user registers the device on Google's uncertified-device page. | M3 | no | **partial** 2026-11-23 (worked on Waydroid's LineageOS image; not yet on Verone) |
 | A-06 | Google sends "Yes, it's me" sign-in prompts to a signed-in Verone. Informational: see D-006. | none | no | untested |
-| A-07 | An app that ships only ARM code installs and runs on an x86-64 host using the translation layer already in the image. | Phase 2 | no | **pass** 2026-11-15 |
-| A-08 | GPU-accelerated rendering (`host` mode) works on Intel graphics. Behaviour on NVIDIA and AMD is recorded. | Phase 2 | no | **pass** 2026-11-15 (Intel); NVIDIA proprietary fails; AMD untested |
-| A-09 | Phone data can be stored encrypted, unlocked only by a password, with Android running normally on top. | Phase 3 | yes | **pass** 2026-11-15 (gocryptfs); disk-image method not yet tested |
-| A-10 | Phone audio plays on the computer. | Phase 2 | no | untested |
+| A-07 | An app that ships only ARM code installs and runs on an x86-64 host using the translation layer already in the image. | M3 | no | **pass** 2026-11-15 |
+| A-08 | GPU-accelerated rendering (`host` mode) works on Intel graphics. Behaviour on NVIDIA and AMD is recorded. | M4 | no | **pass** 2026-11-15 (Intel); NVIDIA proprietary fails; AMD untested |
+| A-09 | Phone data can be stored encrypted, unlocked only by a password, with Android running normally on top. | L1 | yes | **pass** 2026-11-15 (gocryptfs); disk-image method not yet tested |
+| A-10 | Phone audio plays on the computer. | M4 | no | untested |
 | A-11 | The container engine also works with Podman. | Phase 1 | no | untested |
 | A-12 | Kernel binder support is available, built in or as a module, on current Ubuntu LTS, Debian stable, Fedora and Arch. | Phase 1 | yes | **pass** 2026-11-15 (by inspection) |
-| A-13 | The phone's screen can be shown inside the Tauri app window with acceptable latency. | Phase 2 | yes | untested |
+| A-13 | The phone's screen can be shown inside the Tauri app window with acceptable latency. | M4 | yes | untested |
 | A-14 | adb can be reached without publishing any port, fast enough for screen streaming. | Phase 1 | no | **pass** 2026-11-15 |
-| A-15 | With Google apps added, a fresh phone starts with the standard first-boot setup wizard. | Phase 3 | no | **fail** 2026-11-15 |
-| A-16 | The computer's webcam can be presented to Android as its camera on the container engine with a prebuilt image. | Phase 3 | no | untested |
+| A-15 | With Google apps added, a fresh phone starts with the standard first-boot setup wizard. | M3 | no | **fail** 2026-11-15 |
+| A-16 | The computer's webcam can be presented to Android as its camera on the container engine with a prebuilt image. | M5 | no | untested |
 | A-17 | The Android Emulator runs an Android 14 x86-64 image without Google apps on the owner's laptop, and its `adb` works for the benchmark checks. | Benchmark | no | **pass** 2026-11-16 |
 | A-18 | Cuttlefish runs Android 14 on the owner's laptop (8 GB RAM) on Arch Linux. Google documents Debian-based hosts and heavy memory use, so a fail here is likely; the alternative is a borrowed or rented larger machine. | Benchmark | no | untested |
-| A-19 | Waydroid runs on the owner's laptop, and its image's Android version is recorded. It may not offer Android 14. | Benchmark | no | untested |
+| A-19 | Waydroid runs on the owner's laptop, and its image's Android version is recorded. It may not offer Android 14. | Benchmark | no | **pass** 2026-11-23 (Android 13; Google Play treats it as a tablet) |
 | A-20 | The chosen CTS modules can be run over `adb` on every contender, including the container ones. | Benchmark | no | untested |
 | A-21 | The owner has a real Android phone (ideally Android 14) that can be used with USB debugging as the reference. | Benchmark | yes | **partial** 2026-11-16 (phone is Android 12) |
 | A-22 | redroid's Android 12 image (`redroid/redroid:12.0.0-latest`, 769 MiB compressed for amd64 on Docker Hub, last updated 2024-05-28) boots on the owner's laptop and reaches the home screen. Needed for benchmark set A, and before Verone can offer Android 12. | Benchmark | yes | **pass** 2026-11-16 (restart and power-off from inside do not work) |
 | A-23 | The Android Emulator runs the Android 12 image without Google apps (`x86_64-31_r05.zip`, 626 MiB from `dl.google.com`) on the owner's laptop. | Benchmark | no | untested |
+| A-24 | Setting phone values (phone screen, phone device type and, if needed, a modem) before the first Google sign-in makes the Play Store treat the system as a phone. | M2 | yes | **pass** 2026-11-27 (the screen size decides; a modem is not needed) |
+| A-25 | Most of the lag on the reference laptop comes from the video path between phone and window, not from Android's own drawing. | M4 | yes | **pass** 2026-11-27 (Android draws fast; a 30 Hz screen setting and software video compression caused the lag) |
+| A-26 | The newest stable LineageOS builds for an x86-64 redroid-style container target with adapted redroid patches. | M2 | yes | untested |
+| A-27 | A modem simulator from AOSP (candidate: the one Cuttlefish uses) runs with the container engine, so the phone has a working modem without a fake carrier. | later | no | untested (M1: a modem is not needed for Google Play to see a phone) |
+| A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens. Google's setup wizard failed on redroid's AOSP image (A-15). | M3 | yes | untested |
+| A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 | yes | untested |
+| A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). On 2026-11-25 none was published for Android 16 or 17. | M3 | yes | untested |
+| A-31 | Android 15 and newer boot in the container engine only when the host's kernel has loop devices and device-mapper available (modules `loop` and `dm_mod`). Verone's host check and first run must load them. | M2 | yes | **pass** 2026-11-27 (fails without, boots with) |
 
 ## Evidence
 
@@ -320,6 +328,157 @@ comparison; (2) keep Android 14 and record the version gap next to every result;
 (3) use an Android 14 phone as the reference. Checks that change settings, post
 notifications or copy files must ask the owner first when run on this phone.
 
+**A-05 partial.** 2026-11-23, owner's laptop, Waydroid trial (A-19). The owner signed
+in with a Google account in the Play Store of Waydroid's LineageOS 20 image with Google
+apps, and installed apps from it (Telegram, YouTube, VLC and ChatGPT were on the home
+screen). Whether Google's uncertified-device registration page was needed was not
+recorded. Not yet tested on a Verone phone.
+
+**A-19 pass.** 2026-11-22 and 2026-11-23, owner's laptop (KDE Plasma on Wayland, kernel
+7.3.4-arch1-2). Waydroid 1.6.3 from Arch's `extra` repository, with lxc 7.0.0, dnsmasq
+2.93, libgbinder 1.1.55 and python-gbinder 1.3.1 (1.9 MiB in total).
+
+- Image: LineageOS 20.0 (Android 13) with Google apps,
+  `lineage-20.0-20260927-GAPPS-waydroid_x86_64-system.zip` (1136 MiB) and
+  `lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip` (181 MiB).
+  `waydroid init -s GAPPS` fetched from SourceForge at about 35 KB/s, which would have
+  taken about 10 hours. Instead, both files were fetched in 8 MiB pieces from several
+  SourceForge mirrors at once. Each mirror gave 7 to 45 KB/s per connection, and 24
+  connections reached about 1.2 MB/s. Both files matched the SHA-256 sums in Waydroid's
+  update list. They were unpacked to `~/Android/waydroid/images` (system 2.6 GB, vendor
+  0.56 GB), linked from `/etc/waydroid-extra/images`, and `sudo waydroid init -f` used
+  them without downloading.
+- Start: "Android with user 0 is ready" 15 to 20 s after `waydroid show-full-ui`.
+  Graphics through Mesa on the Intel chip (`/dev/dri/renderD128`).
+- Network: Android got no address at first. firewalld left `waydroid0` in no zone, and
+  Docker's forwarding rules dropped its traffic. Fixed with
+  `firewall-cmd --zone=trusted --add-interface=waydroid0` (made permanent on 2026-11-23)
+  and `iptables -I DOCKER-USER -i waydroid0 -j ACCEPT` plus the same with `-o` (not
+  permanent; lost at every restart of the computer).
+- Window: full screen without a frame by default. `waydroid prop set
+  persist.waydroid.width 360` and `... height 740` (saved only while a session runs) gave
+  a phone-shaped window. `wm density` changed the layout, and the mouse pointer grew with
+  lower densities.
+- Phone or tablet: the Play Store labelled the device a tablet ("Install on tablet",
+  "Optimized for tablets"), also in the phone-shaped window. Checked in the images on
+  2026-11-25: `ro.build.characteristics=default` (the phone value) in the product and
+  system_ext properties; vendor `handheld_core_hardware.xml`; **no `telephony` feature
+  in any file**; `system/etc/permissions/pc.xml` is empty. Google first saw the device
+  at the full 1366x768 screen size. The line `ro.build.characteristics=default` added to
+  `/var/lib/waydroid/waydroid_base.prop` on 2026-11-23 changed nothing, because that was
+  already the value.
+- Owner's verdict: not what Verone should be, because it felt like and was treated as a
+  tablet. Follow-up in `phone-first-plan.md`.
+
+**A-24 (in progress, M1-02).** 2026-11-27, reference laptop, test image
+`verone-m1/gapps15:test` (redroid 15.0.0-latest by digest plus MindTheGapps
+15.0.0-x86_64-20250330, setup wizard off; `tests/m1/prepare.sh`), fresh data, Verone's
+default screen 720x1280 at 320 dpi, GPU on the Intel chip (`tests/m1/phone.sh`).
+Booted in 33 s. Declared: Android 15 (API 35), `userdebug`, model "redroid
+redroid15_x86_64", fingerprint `redroid/redroid_x86_64:15/BP1A.250505.005.D1/...:userdebug/test-keys`;
+device type `ro.build.characteristics=default`; 54 features, among them camera,
+accelerometer and compass, `handheld_core_hardware.xml`, and **no `telephony` feature**;
+`ro.radio.noril=yes` (the modem is switched off on purpose, although `vendor.ril-daemon`
+runs); smallest width 360 dp (phone-sized). The image's entrypoint passes `qemu=1`, but
+`ro.kernel.qemu` and `ro.boot.qemu` stay empty. Play Store and Google Play services are
+installed. So redroid's Android 15, like Waydroid, has the phone device type but no
+modem. Next: M1-03 with a phone screen, then M1-04 per the table in `phases/m1.md`.
+
+**A-24 (in progress, M1-03): variant A seen as a phone.** 2026-11-27, reference laptop.
+
+- The Android 15 Google apps package did not work as built: it pairs Google Play services
+  22.21.16 (from 2022; the same `GmsCore.apk`, 119,003,080 bytes, as in the Android 14
+  package of A-04) with an Android 15 Services Framework (`15-12154782`), which registers
+  its settings provider only as `com.google.android.gms.gservices.provider.do.not.use`.
+  Play services then crashed in a loop with "Failed to find provider
+  com.google.android.gsf.gservices". For the test, `tests/m1/gsf14-layer.sh` replaced
+  the Services Framework with the one from the Android 14 package (MD5-checked), giving
+  image `verone-m1/gapps15-gsf14:test`. Google's setup wizard still crashed twice on
+  "WifiService: Permission denied" (as in A-15), then the home screen appeared with
+  `device_provisioned=1`.
+- Variant A: that image, fresh data, phone screen 1080x2400 at 420 dpi (411 dp), the
+  image's own device type (`default`) and **no `telephony` feature**. The owner signed in
+  to the Play Store with a throwaway Google account; no device registration was asked for.
+- Result: **phone.** WhatsApp's Play Store page shows a plain "Install" button, no
+  "Install on tablet" and no "Optimized for tablets"; the Play Store shows its phone
+  layout. Screenshot: `tests/m1/results/m1-03-A-whatsapp.png`.
+- Reading: a modem is not needed for Google Play to treat the system as a phone. Next,
+  M1-04 checks whether the screen at first contact decides (Waydroid was first seen
+  full-screen).
+
+**A-24 pass (M1-04).** 2026-11-27, same image and throwaway account as M1-03, each
+phone with fresh data.
+
+| Test | Screen when Google first met the phone | Modem | Google Play on WhatsApp's page |
+|---|---|---|---|
+| A (M1-03) | 1080x2400 at 420 dpi, 411 dp | none | **phone**: plain "Install" |
+| B | 1366x768 at 160 dpi, 768 dp | none | **tablet**: "Install on tablet. More devices available." and the "Optimized for tablets" badge |
+| B restarted with its data, now 1080x2400 at 420 dpi | (first met at 768 dp) | none | "Install **on phone**. More devices available."; the "Optimized for tablets" badge stays |
+
+Screenshots: `tests/m1/results/m1-04-B-whatsapp.png` and
+`m1-04-B-then-phone-screen.png`. Reading: **the screen size decides** whether Google Play
+treats the system as a phone (under 600 dp) or a tablet, and it follows the current
+screen; a modem is not needed. Why the tablet badge stays after the change is not known:
+possibly because the account now also holds a tablet. Not fully explained either: in the
+Waydroid trial (A-19) the label stayed "tablet" after the window was made phone-shaped;
+there the size was changed inside Android with `wm` commands, not by the system's screen
+size, on a different Android and Google apps version. Consequence for M2 and M4: Verone
+sets a phone-sized screen when the phone starts, as the container engine does today, and
+never changes it later with `wm` overrides.
+
+**A-25 pass (M1-05, M1-06).** 2026-11-27, reference laptop, plain Android 15 image
+(no Google apps), phone screen 1080x2400 at 420 dpi, GPU drawing on the Intel chip, sound
+left out. `tests/m1/lag.sh`: 30 s of scripted scrolling in Settings while the window
+(scrcpy 5.0.1, display only) shows the phone. Raw data: `tests/m1/results/lag.tsv`.
+
+| Phone screen | Picture sent to the window | Android drew (30 s) | Frame time, median | Window frames/s while scrolling (median, best) | Phone container CPU | scrcpy CPU |
+|---|---|---|---|---|---|---|
+| 30 Hz (redroid default, as Verone 0.1.0) | full 1080x2400 | 899 | 9 ms | 26, 32 | 184% | 17% |
+| 30 Hz | 576x1280 | 863 | 7 ms | 28, 32 | 117% | 8% |
+| 30 Hz | 360x800 | 897 | 6 ms | 30, 31 | 87% | 6% |
+| 60 Hz (`androidboot.redroid_fps=60`) | full 1080x2400 | 1792 | 10 ms | 16, 23 | 189% | 13% |
+| **60 Hz** | **360x800** | 1764 | 6 ms | **42, 61** | 127% | 9% |
+
+- **Android's own drawing is fast:** 6 to 10 ms per frame, almost no slow frames.
+- **The phone's screen ran at 30 Hz** (`ro.boot.redroid_fps=30`, redroid's default; Verone
+  0.1.0 never set it), which capped everything at about 30 frames per second.
+- **The phone compresses every frame in software** (`google.h264.encoder`). At full size
+  and 60 Hz it cannot keep up (16 frames per second in the window, nearly two cores).
+- **60 Hz with a picture sized to the window** gave 42 frames per second (median, up to
+  61). The owner rated it **4 of 5, "nearly like a phone"**. The owner's earlier verdict
+  on Verone 0.1.0 (30 Hz, full picture), "everything lagging", is the baseline.
+- Not tried, with reasons: hardware decoding on the computer (the window program used only
+  6 to 17% of one core, so decoding is not the limit); software drawing in the phone
+  (measured in A-08).
+- Still missing for a steady 60: compression in hardware. The Intel chip supports H.264
+  encoding (`vainfo` on `/dev/dri/renderD128`: `VAProfileH264Main: VAEntrypointEncSlice`),
+  but the redroid image has no encoder that uses it; or no compression at all, by handing
+  frames straight to the window.
+- M1-08, 2026-11-28, real Verone phones (Android 14 image, Verone built from branch
+  `m1/two-answers`, GPU on the Intel chip, 60 Hz): at Verone's default 720x1280 the
+  window ran at a median of 56 frames per second (best 61) with the full picture, 54
+  with a 1024-pixel limit and 59 with 800; at 1080x2400 it ran at 53 with a 1280-pixel
+  limit and **59 (best 61) with 1024**. Verone now starts phones at 60 Hz and
+  `verone open` limits the picture to 1024 pixels unless the user chooses a size. The
+  owner tried it with `verone open` on 2026-11-28 and confirmed: "Yes, smoother".
+- Method notes: the first baseline run is invalid. Scripted swipes plus the window's own
+  mouse input crashed Android 15's input dispatcher (`addPointers - overlap with
+  incoming pointers`, `system_server` aborted), so the window now runs display-only
+  (`--no-control`) during measurements. The graphics allocator
+  (`android.hardware.graphics.allocator@2.0`) crashed 7 times during start-up with SIGFPE
+  on the Intel GPU path, never during a measurement. On Android 15, scrcpy's sound capture
+  failed ("Could not read audio: -4"); sound is A-10.
+
+**A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
+ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
+(`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
+Failed to open loop-control: No such device`), and init rebooted with reason
+`bootstrap-apexd-failed`. The modules `loop` and `dm_mod` exist in the Arch kernel
+(`/lib/modules/7.3.4-arch1-2/kernel/drivers/block/loop.ko.zst`, `.../md/dm-mod.ko.zst`)
+but were not loaded. After `sudo modprobe loop dm_mod` the phone booted in 33 s. Android
+14 (Verone 0.1.0) did not need them. Loading lasts until the computer restarts; a file in
+`/etc/modules-load.d/` makes it permanent.
+
 ## Other Phase 0 findings
 
 **T-14, name check (2026-11-15): no conflict found, formal trademark search not done.**
@@ -346,7 +505,7 @@ notifications or copy files must ask the owner first when run on this phone.
 | Privileged container on the user's machine. | A malicious app inside the phone has a shorter path to the host than on a real phone. | State it plainly; never expose adb; evaluate reduced privileges; offer the VM engine for untrusted workloads. |
 | The host can always read the guest. | Verone lock cannot defend against a compromised computer. | Security statement in `vision-and-scope.md`; repeat it in the app. |
 | Proprietary components fetched on the user's machine change or disappear. | "With Google" setup breaks. | Pin versions and checksums; fail with a clear message; keep Google-free mode independent. |
-| No official x86-64 Google apps package exists. The MindTheGapps project publishes ARM builds only; the x86-64 package that the community tool `redroid-script` pins comes from an individual's repository (`s1204IT/MindTheGappsBuilder`, last built 2024-02-26). | "With Google" mode on x86-64 would depend on a low-profile third party for software that runs with system privileges. | Phase 0 uses that package in a throwaway phone only, with the owner's approval. Before Phase 3, decide on a better-trusted route: build the package on the user's machine from the official MindTheGapps source, or pin and audit a specific build. |
+| No official x86-64 Google apps package exists. The MindTheGapps project publishes ARM builds only; the x86-64 package that the community tool `redroid-script` pins comes from an individual's repository (`s1204IT/MindTheGappsBuilder`, last built 2024-02-26). | "With Google" mode on x86-64 would depend on a low-profile third party for software that runs with system privileges. | Phase 0 uses that package in a throwaway phone only, with the owner's approval. Before M3, decide on a better-trusted route: build the package on the user's machine from the official MindTheGapps source, or pin and audit a specific build. Checked 2026-11-25: official MindTheGapps publishes x86-64 only up to Android 13; the third-party builder up to Android 15 (release 20250330); nothing for Android 16 or 17, where official packages are ARM only (A-30). |
 | `redroid-script` builds its images with the setup wizard switched off. (Correction, 2026-11-15: the tool is MIT-licensed; an earlier version of this file wrongly said it had no licence.) | Its default output does not give a phone-like first boot. | Its code may be reused with attribution, but Verone writes its own installer in Phase 3 and enables the wizard. |
 | Kernel features differ between distributions. | Verone does not start on some systems. | `check_host` with specific guidance; A-12 covers the main distributions. |
 | One maintainer. | Slow progress, no review. | Small phases with exit tests; everything scripted and documented so contributors can join. |

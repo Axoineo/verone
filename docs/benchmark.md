@@ -1,7 +1,9 @@
 # Phone fidelity benchmark
 
-Status: **accepted** (2026-11-16, decision D-016). Not built yet; work starts from the
-build plan at the end of this file.
+Status: **accepted** (2026-11-16, decision D-016), **paused by the owner on 2026-11-22**
+until there is a first version of Verone the owner is satisfied with. The runner in
+`tests/bench/` (BM-02 adapters for Verone, redroid, the emulator and a real phone) is
+unfinished and not committed; the emulator adapter passed its test on 2026-11-22.
 
 ## Why this exists
 
