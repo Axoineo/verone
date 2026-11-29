@@ -1,7 +1,7 @@
 # M2 build server: options and costs
 
-Status: **proposed** (2026-11-27). For the owner's decision; no account has been created
-and nothing has been paid.
+Status: **decided** on 2026-11-29: the owner started a Google Cloud free trial ($300 of
+credit for 90 days) on their own account. M2 runs on it (`phases/m2.md`).
 
 ## What the build needs
 
