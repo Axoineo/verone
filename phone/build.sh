@@ -27,8 +27,13 @@ while read -r patch; do
 done < <(find . -name '*.patch' | sed 's|^\./||' | sort)
 
 cd "$TREE"
+# Android's build scripts use unset variables on purpose.
+set +u
 . build/envsetup.sh
-lunch lineage_verone_x86_64-userdebug || { stamp "BUILD-FAILED: lunch"; exit 1; }
+# LineageOS keeps its Android release name in vendor/lineage/vars/aosp_target_release
+# (bp4a for LineageOS 23.2); breakfast uses it the same way.
+source vendor/lineage/vars/aosp_target_release
+lunch "lineage_verone_x86_64-$aosp_target_release-userdebug" || { stamp "BUILD-FAILED: lunch"; exit 1; }
 SECONDS=0
 stamp "build started on $(nproc) cores"
 m -j"$(nproc)" || { stamp "BUILD-FAILED: m after $((SECONDS / 60)) min"; exit 1; }
