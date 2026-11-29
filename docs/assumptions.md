@@ -459,7 +459,8 @@ left out. `tests/m1/lag.sh`: 30 s of scripted scrolling in Settings while the wi
   window ran at a median of 56 frames per second (best 61) with the full picture, 54
   with a 1024-pixel limit and 59 with 800; at 1080x2400 it ran at 53 with a 1280-pixel
   limit and **59 (best 61) with 1024**. Verone now starts phones at 60 Hz and
-  `verone open` limits the picture to 1024 pixels unless the user chooses a size.
+  `verone open` limits the picture to 1024 pixels unless the user chooses a size. The
+  owner tried it with `verone open` on 2026-11-28 and confirmed: "Yes, smoother".
 - Method notes: the first baseline run is invalid. Scripted swipes plus the window's own
   mouse input crashed Android 15's input dispatcher (`addPointers - overlap with
   incoming pointers`, `system_server` aborted), so the window now runs display-only
