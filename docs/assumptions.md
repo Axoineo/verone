@@ -469,6 +469,19 @@ left out. `tests/m1/lag.sh`: 30 s of scripted scrolling in Settings while the wi
   on the Intel GPU path, never during a measurement. On Android 15, scrcpy's sound capture
   failed ("Could not read audio: -4"); sound is A-10.
 
+**A-26 (in progress, M2-01): build machine.** 2026-11-29. Google Cloud, owner's free
+trial (project "My First Project", trial billing account), instance `verone-build` in
+`asia-south1-a` (Mumbai): `e2-highmem-8`, 8 cores (Intel Xeon 2.20 GHz), 62 GiB memory,
+500 GB `pd-balanced` disk (484 GB usable), Ubuntu 24.04.5 LTS. Login only with the key
+`~/.ssh/verone_build` on the owner's laptop, user `verone`; password login is off
+(`passwordauthentication no`). On the first day all 36 logins came from the owner's
+laptop; no failed attempts. Google's default firewall allows SSH (22) and remote desktop
+(3389) from anywhere and ICMP; only SSH listens. Installed: the LineageOS build tools for
+Ubuntu (356 packages), `repo` launcher 2.71, git 2.43 with git-lfs 3.4, ccache 4.9 (50 GB).
+The Google Cloud command-line tool 594.0.1 is on the owner's laptop in `~/google-cloud-sdk`
+(usage reporting off), signed in by the owner. Note: an install run over SSH hung when the
+connection dropped; long jobs now run on the machine with `nohup` and a log file.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
