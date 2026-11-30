@@ -1,0 +1,31 @@
+From 0e2c4181f244045946e10188d688ad1c70b1aade Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 16:08:53 +0530
+Subject: [PATCH] Create /dev/block/loop0-127 in first stage
+
+apexd waits about 150 ms for each loop device node, and ueventd, walking
+the host's /sys, had not created them by then.
+---
+ init/first_stage_init.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
+index 5243f2c..22cf9cc 100644
+--- a/init/first_stage_init.cpp
++++ b/init/first_stage_init.cpp
+@@ -411,6 +411,12 @@ int FirstStageMain(int argc, char** argv) {
+     // would (root, 0600: ueventd.rc has no rule for them); ueventd keeps them.
+     mknod("/dev/device-mapper", S_IFCHR | 0600, makedev(10, 236));
+     mknod("/dev/loop-control", S_IFCHR | 0600, makedev(10, 237));
++    // apexd then waits only about 150 ms for each /dev/block/loopN; create those too.
++    mkdir("/dev/block", 0755);
++    for (int i = 0; i < 128; i++) {
++        std::string loop = "/dev/block/loop" + std::to_string(i);
++        mknod(loop.c_str(), S_IFBLK | 0600, makedev(7, i));
++    }
+ 
+     // These below mounts are done in first stage init so that first stage mount can mount
+     // subdirectories of /mnt/{vendor,product}/.  Other mounts, not required by first stage mount,
+-- 
+2.56.1
+
