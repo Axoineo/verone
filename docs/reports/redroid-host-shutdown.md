@@ -1,12 +1,12 @@
 # Draft report for redroid: Android's shutdown in a privileged redroid container reaches the host
 
-Status: **draft, not posted.** For the owner to read first. Target: a public issue on
+Status: **draft, not posted.** Owner's decision (2026-11-30): not serious enough to post on its own; publish, if still meaningful, together with Verone's first public pre-release. Target: a public issue on
 `github.com/remote-android/redroid-doc` (redroid's issue tracker), posted from the
 owner's account only if the owner says so. Why public: no attacker is needed and nothing
 is exploitable from outside; it is a safety bug that already harms users' computers, so
 users should be warned quickly. Evidence and fixes: A-26 in `../assumptions.md`.
 
-Evidence: `tests/m2/results/redroid-repro-volume.txt`, `redroid-repro-folder.txt`; script `tests/m2/redroid-repro.sh`.
+Evidence: summarised below; the test files were removed on 2026-11-30 (the owner keeps only this draft). The test was a privileged `docker run` with `/data` as a volume and as a host folder, followed by `reboot` inside the phone, with the host's kernel settings recorded before and after.
 
 ---
 
