@@ -9,6 +9,9 @@ IMG="$HOME/m2-test-data.img"
 NAME=m2-test
 
 sudo modprobe binder_linux devices=binder,hwbinder,vndbinder 2>/dev/null
+# Android's firewall (netd) uses the legacy iptables tables; containers cannot load them.
+sudo modprobe -a ip_tables ip6_tables iptable_filter iptable_mangle iptable_raw iptable_nat \
+  ip6table_filter ip6table_mangle ip6table_raw ip6table_nat 2>/dev/null
 sudo docker rm -f "$NAME" >/dev/null 2>&1
 sudo docker volume rm "$NAME-data" >/dev/null 2>&1
 for dev in $(losetup -j "$IMG" -O NAME -n 2>/dev/null); do sudo losetup -d "$dev"; done

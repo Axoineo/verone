@@ -25,3 +25,9 @@ PRODUCT_CHARACTERISTICS := default
 # replaces the system file's entries of the same name). A-26, M2-04.
 PRODUCT_COPY_FILES += \
     device/verone/cgroups.json:$(TARGET_COPY_OUT_VENDOR)/etc/cgroups.json
+
+# SurfaceFlinger aborted while priming its shader cache with software graphics (no GPU,
+# androidboot.redroid_gpu_mode=guest): "output buffer not gpu writeable". Skipping the
+# priming only makes the first frames slightly slower. Revisit with the display work (M4).
+PRODUCT_VENDOR_PROPERTIES += \
+    service.sf.prime_shader_cache=0
