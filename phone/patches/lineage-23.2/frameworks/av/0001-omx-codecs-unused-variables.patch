@@ -1,0 +1,45 @@
+142681
+NINJA-STOPPED
+    vendor_available: true,
+
+    cflags: [
+        "-Werror",
+        // redroid brings these codecs back ("bring back OMX"); their old code
+        // has unused variables that LineageOS 23.2's clang rejects.
+        "-Wno-error=unused-but-set-variable",
+    ],
+
+    header_libs: [
+        "media_plugin_headers"
+From e4317afcae7b4103cc918a8dae0fd015c4d5bbdd Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 05:12:59 +0000
+Subject: [PATCH] Keep redroid's restored OMX codecs building with newer clang
+
+redroid's "bring back OMX" patch restores the software OMX codecs.
+Their code has variables that are set but not used (SoftAVCDec,
+SoftAVCEnc, SoftHEVC, SoftMPEG2), which LineageOS 23.2's clang rejects
+with -Werror. Keep that one warning a warning for these codecs.
+
+Change-Id: I240d00c99c315844631c49f6dea2016f82f893ea
+---
+ media/libstagefright/omx/Android.bp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/media/libstagefright/omx/Android.bp b/media/libstagefright/omx/Android.bp
+index a15148a..5086b94 100644
+--- a/media/libstagefright/omx/Android.bp
++++ b/media/libstagefright/omx/Android.bp
+@@ -187,6 +187,9 @@ cc_defaults {
+ 
+     cflags: [
+         "-Werror",
++        // redroid brings these codecs back ("bring back OMX"); their old code
++        // has unused variables that LineageOS 23.2's clang rejects.
++        "-Wno-error=unused-but-set-variable",
+     ],
+ 
+     header_libs: [
+-- 
+2.43.0
+
