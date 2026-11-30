@@ -16,7 +16,10 @@ stamp "ported patches (redroid's patches that do not apply to LineageOS as they 
 cd "$HERE/patches/lineage-23.2" || exit 1
 while read -r patch; do
   project=$(dirname "$patch")
-  if git -C "$TREE/$project" apply --check -R "$HERE/patches/lineage-23.2/$patch" >/dev/null 2>&1; then
+  # Already applied if the project's recent history has a commit with the patch's title.
+  # (A reverse check fails once a later patch changes the same lines.)
+  subject=$(sed -n 's/^Subject: \[PATCH[^]]*\] //p' "$HERE/patches/lineage-23.2/$patch" | head -1)
+  if git -C "$TREE/$project" log -20 --format=%s | grep -Fx -- "$subject" >/dev/null; then
     echo "already applied  $patch"
   elif git -C "$TREE/$project" am -q --3way "$HERE/patches/lineage-23.2/$patch"; then
     echo "applied          $patch"
