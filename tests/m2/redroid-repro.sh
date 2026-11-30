@@ -22,11 +22,20 @@ sudo docker rm -f "$NAME" >/dev/null 2>&1
 sudo docker volume rm "$NAME-data" >/dev/null 2>&1
 rm -f "$IMG" && truncate -s 4G "$IMG" && mkfs.ext4 -q -F "$IMG"
 LOOP=$(sudo losetup -f --show "$IMG")
-sudo docker volume create --driver local --opt type=ext4 --opt device="$LOOP" "$NAME-data" >/dev/null
-echo "/data is $LOOP (its own filesystem, so the machine's disk is not the one shut down)"
+if [ "${MODE:-folder}" = folder ]; then
+  # Like redroid's README (-v ~/data:/data): /data is a folder on a host filesystem. Here
+  # that filesystem is a small test disk mounted on the host, so only it can be shut down.
+  MNT=/mnt/redroid-repro; sudo mkdir -p "$MNT"; sudo mount "$LOOP" "$MNT"; sudo mkdir -p "$MNT/data"
+  DATA="$MNT/data"
+  echo "/data is the folder $DATA on the test disk $LOOP (mounted on the host)"
+else
+  sudo docker volume create --driver local --opt type=ext4 --opt device="$LOOP" "$NAME-data" >/dev/null
+  DATA="$NAME-data"
+  echo "/data is $LOOP (its own filesystem, as a volume)"
+fi
 
 since=$(date '+%F %T')
-sudo docker run -d --privileged --name "$NAME" -v "$NAME-data:/data" "$IMAGE" \
+sudo docker run -d --privileged --name "$NAME" -v "$DATA:/data" "$IMAGE" \
   androidboot.redroid_gpu_mode=guest >/dev/null
 SECONDS=0
 until [ "$(sudo docker exec "$NAME" getprop sys.boot_completed 2>/dev/null)" = 1 ] || [ $SECONDS -ge 180 ]; do sleep 2; done

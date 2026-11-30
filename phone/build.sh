@@ -48,7 +48,7 @@ m -k -j"$(nproc)" || { stamp "BUILD-FAILED: m after $((SECONDS / 60)) min"; exit
 stamp "build took $((SECONDS / 60)) min"
 
 stamp "packaging the container file system"
-P="$TREE/out/target/product/redroid_x86_64"
+P="$(get_build_var PRODUCT_OUT)"; [ "${P#/}" = "$P" ] && P="$TREE/$P"   # follows PRODUCT_DEVICE
 cd "$P" || exit 1
 mkdir -p system vendor
 sudo mount -o ro,loop system.img system && sudo mount -o ro,loop vendor.img vendor || { stamp "BUILD-FAILED: mount"; exit 1; }
