@@ -20,7 +20,8 @@ PRODUCT_MODEL := Verone Phone
 PRODUCT_CHARACTERISTICS := default
 
 # Android 16 sets up its process groups in one pass and stops at the first failure. On
-# hosts that use only cgroup v2, the old v1 controllers cannot be mounted, so mark them
-# optional (this file replaces the system file's entries of the same name). A-26, M2-04.
+# hosts that use only cgroup v2, the old v1 controllers cannot be mounted, and Docker has
+# already mounted cgroup v2 for the container, so mark both steps optional (this file
+# replaces the system file's entries of the same name). A-26, M2-04.
 PRODUCT_COPY_FILES += \
     device/verone/cgroups.json:$(TARGET_COPY_OUT_VENDOR)/etc/cgroups.json
