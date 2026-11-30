@@ -1,0 +1,10 @@
+# Verone Phone: settings for running in a container on the user's computer.
+
+on early-init
+    # The container's network gets the strict reverse-path check (rp_filter=1) from the
+    # host. Android's policy routing has no route back for unmarked packets, so the
+    # check drops everything that arrives (ping, adb, Verone's window). These settings
+    # belong to the phone's own network namespace, not the host.
+    write /proc/sys/net/ipv4/conf/all/rp_filter 0
+    write /proc/sys/net/ipv4/conf/default/rp_filter 0
+    write /proc/sys/net/ipv4/conf/eth0/rp_filter 0

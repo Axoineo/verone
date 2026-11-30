@@ -36,3 +36,7 @@ PRODUCT_VENDOR_PROPERTIES += \
 # only the computer itself can reach.
 PRODUCT_VENDOR_PROPERTIES += \
     service.adb.tcp.port=5555
+
+# Container network settings (init.verone.rc).
+PRODUCT_COPY_FILES += \
+    device/verone/init.verone.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.verone.rc
