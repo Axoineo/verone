@@ -6,55 +6,64 @@ owner's account only if the owner says so. Why public: no attacker is needed and
 is exploitable from outside; it is a safety bug that already harms users' computers, so
 users should be warned quickly. Evidence and fixes: A-26 in `../assumptions.md`.
 
-Placeholders in `[brackets]` are filled in from `tests/m2/redroid-repro.sh` before posting.
+Evidence: `tests/m2/results/redroid-repro-volume.txt`, `redroid-repro-folder.txt`; script `tests/m2/redroid-repro.sh`.
 
 ---
 
 ## Title
 
-Rebooting (or a failed boot of) a redroid container terminates every process on the host and can shut down the host filesystem under /data
+A redroid container changes host-wide kernel settings on every boot, and Android's emergency shutdown can terminate every host process and shut down the host filesystem under /data
 
 ## Summary
 
-When Android's init shuts down inside a redroid container, for example after `reboot`
-inside the container or after a boot failure such as `bootstrap-apexd-failed`, its
-normal device shutdown sequence runs against the **host**, because the container is
-`--privileged` and Android mounts its own `/proc` and `/sys`:
+Because the container is `--privileged` and Android mounts its own `/proc` and `/sys`,
+Android's init acts on the **host** kernel:
 
-1. init writes `e` to `/proc/sysrq-trigger` ("terminate all tasks"). The host kernel
-   logs `sysrq: Terminate All Tasks` and sends SIGTERM to **every process on the host**:
-   the desktop session, NetworkManager, D-Bus, journald, dockerd.
-2. If unmounting `/data` fails, init calls `EXT4_IOC_SHUTDOWN` on the filesystem under
-   `/data`. With the usual `-v ~/data:/data`, that is the **host's home or root
-   partition**: the kernel logs `EXT4-fs (...): shut down requested` and every program
-   using that partition starts failing until the host is restarted.
-3. The same path can also `swapoff` and reset `zram0` (the host's swap, if it has one)
-   and, on timeouts, write `c` (crash the kernel) or `u` (remount all filesystems
-   read-only) to `/proc/sysrq-trigger`.
+1. **On every boot and reboot (reproduced with redroid's own image):** init writes
+   host-wide kernel settings. Most notably it empties `kernel.modprobe`, so the host can
+   no longer load kernel modules on demand until it is restarted (we believe this is why
+   `loop` and `dm_mod` often have to be loaded by hand), and it sets
+   `kernel.perf_event_paranoid=-1`, opening performance monitoring to every user. Full
+   list below.
+2. **When the emergency shutdown path runs** (seen after a failed early boot, when
+   unmounting `/data` fails): init writes `e` to `/proc/sysrq-trigger`, and the host
+   logs `sysrq: Terminate All Tasks` and sends SIGTERM to every process on the host
+   (desktop session, NetworkManager, D-Bus, journald, dockerd); and it calls
+   `EXT4_IOC_SHUTDOWN` on the filesystem under `/data`, which with `-v ~/data:/data` is
+   the host's home or root partition (`EXT4-fs (...): shut down requested`). The same
+   path can also `swapoff` and reset `zram0`, and on timeouts write `c` (crash) or `u`
+   (remount read-only) to `/proc/sysrq-trigger`. Code: `system/core/init/reboot.cpp`.
 
 We are not reporting a kernel bug: a privileged container is root on the host, so the
-kernel does what it is told. The point is that Android's ordinary shutdown code does
-these things, so ordinary use of redroid (a reboot, a failed boot) harms the host.
+kernel does what it is told. The point is that Android's ordinary start-up and shutdown
+code does these things, so ordinary use of redroid harms the host.
 
-## Reproduction (redroid's official image)
+## What we observed
 
-Done on a throwaway Ubuntu 24.04 cloud machine (kernel [7.0.0-1018-gcp]), never on a
-computer in use. Script: [link to redroid-repro.sh].
+**With redroid's own image** (`redroid/redroid:16.0.0-latest`,
+`sha256:d89f520484bd16aac244e9832a150f72a8b9296f0b4439f3667c8181d1f3b77f`), on a
+throwaway Ubuntu 24.04 cloud machine (kernel 7.0.0-1018-gcp), never on a computer in
+use, with `/data` once as a separate volume and once as a host folder:
 
 ```
-docker run -d --privileged -v <data>:/data \
-  redroid/redroid@sha256:d89f520484bd16aac244e9832a150f72a8b9296f0b4439f3667c8181d1f3b77f \
-  androidboot.redroid_gpu_mode=guest
-# wait for sys.boot_completed=1, then:
+docker run -d --privileged -v <data>:/data <image> androidboot.redroid_gpu_mode=guest
 docker exec <container> reboot
 ```
 
-Result: [kernel log lines; services that received SIGTERM; host settings changed].
+Both times the host's settings changed (before -> after): `kernel.sysrq` 176 -> 0,
+`kernel.modprobe` `/sbin/modprobe` -> empty; in the first run also
+`kernel.hung_task_timeout_secs` 120 -> 720, `kernel.kptr_restrict` 1 -> 2,
+`kernel.perf_event_paranoid` 4 -> -1, `kernel.sched_schedstats` 0 -> 1. A normal reboot
+unmounted `/data` cleanly, so the emergency path (sysrq, filesystem shutdown) did not run
+in these two tries. (Side note: this image did not reach `sys.boot_completed` within
+180 s on this 7.0 kernel.)
 
-We first saw this on a desktop (Arch Linux, kernel 7.3.4) with our own LineageOS 23.2
-build that uses redroid's device and patches: twice in one day the whole desktop session
-was terminated and the `/home` partition shut down, and the user had to restart from a
-text console.
+**With our own LineageOS 23.2 build** using redroid's device and patches, on a desktop
+(Arch Linux, kernel 7.3.4, cgroup v2 only): twice in one day a failed early boot
+(`reboot,bootloader,bootstrap-apexd-failed`) ran the emergency path. Unmounting `/data`
+(a folder on `/home`) failed, the host's kernel log shows `sysrq: Terminate All Tasks`
+and `EXT4-fs (nvme0n1p3): shut down requested`, the whole desktop session was
+terminated, and the user had to restart from a text console. Logs available.
 
 ## Other host-wide changes made by Android's init in a privileged container
 
