@@ -1,0 +1,39 @@
+From 59146a47f1919bcc6d5a7b71dca1d46cf128366d Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 13:06:30 +0000
+Subject: [PATCH] Let the shell mirror show secure screens on Verone
+
+Verone shows the phone on the computer by mirroring it over adb (scrcpy,
+as shell). Since Android 12 shell cannot create a secure display, so
+password screens were black in that window. With ro.verone.secure_mirror
+set, displays created by shell are secure. Apps cannot run as shell.
+
+Change-Id: Ied5f9a860af0c185503d81c3686e07215395a9cf
+---
+ services/surfaceflinger/SurfaceFlinger.cpp | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+index 0ab1a9b..03f85e5 100644
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -632,6 +632,16 @@ sp<IBinder> SurfaceFlinger::createVirtualDisplay(
+         return nullptr;
+     }
+ 
++    // Verone: the phone is shown on the user's computer by mirroring it over adb (scrcpy,
++    // running as shell). Without a secure mirror, password and other secure screens are
++    // black in that window, the phone's only screen. Apps inside the phone can never run as
++    // shell, so they still cannot capture secure content.
++    if (!isSecure && uid == AID_SHELL &&
++        base::GetBoolProperty("ro.verone.secure_mirror", false)) {
++        ALOGI("Verone: treating the shell mirror display \"%s\" as secure", displayName.c_str());
++        isSecure = true;
++    }
++
+     ALOGD("Creating virtual display: %s", displayName.c_str());
+ 
+     class DisplayToken : public BBinder {
+-- 
+2.43.0
+

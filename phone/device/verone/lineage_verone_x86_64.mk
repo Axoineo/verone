@@ -40,3 +40,8 @@ PRODUCT_VENDOR_PROPERTIES += \
 # Container network settings (init.verone.rc).
 PRODUCT_COPY_FILES += \
     device/verone/init.verone.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.verone.rc
+
+# Verone's window mirrors the phone over adb as shell; let that mirror show secure screens
+# (passwords), since it is the phone's only screen (frameworks/native 0001).
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.verone.secure_mirror=true
