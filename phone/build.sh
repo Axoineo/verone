@@ -5,7 +5,11 @@
 set -uo pipefail
 TREE="$HOME/lineage"
 HERE="$HOME/verone-phone"
+# VARIANT=userdebug (test build, default) or user (release build, signed with Verone's own
+# keys from vendor/lineage-priv/keys, which never leave the build machine; M3-05).
+VARIANT="${VARIANT:-userdebug}"
 OUT_TAR="$HOME/verone-phone-lineage-23.2.tar.lz4"
+[ "$VARIANT" = user ] && OUT_TAR="$HOME/verone-phone-lineage-23.2-user.tar.lz4"
 stamp() { echo "[$(date -u +%H:%M:%S)] $*"; }
 . "$HOME/.profile"
 
@@ -39,8 +43,13 @@ source vendor/lineage/vars/aosp_target_release
 # Test builds stay debuggable with adb open on the container network, so Verone's window
 # (scrcpy) and developer tools can connect. LineageOS otherwise sets ro.debuggable=0 and
 # ro.adb.secure=1 on userdebug. Releases need protected adb (M4).
-export WITH_ADB_INSECURE=true
-lunch "lineage_verone_x86_64-$aosp_target_release-userdebug" || { stamp "BUILD-FAILED: lunch"; exit 1; }
+if [ "$VARIANT" = user ]; then
+  [ -f "$TREE/vendor/lineage-priv/keys/keys.mk" ] || { stamp "BUILD-FAILED: no release keys"; exit 1; }
+else
+  export WITH_ADB_INSECURE=true
+fi
+lunch "lineage_verone_x86_64-$aosp_target_release-$VARIANT" || { stamp "BUILD-FAILED: lunch"; exit 1; }
+stamp "variant $VARIANT"
 SECONDS=0
 stamp "build started on $(nproc) cores"
 # -k: keep building past a failure, so one run shows every error.
