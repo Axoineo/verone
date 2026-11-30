@@ -1,6 +1,6 @@
 # Redroid report: comment for issue #366
 
-Status: **ready to post, not posted.** Owner's decision (2026-11-30): report now. Target:
+Status: **posted** 2026-11-30 from the owner's account: <https://github.com/remote-android/redroid-doc/issues/366#issuecomment-7281320864>. Target:
 a comment on <https://github.com/remote-android/redroid-doc/issues/366> ("Android
 overwriting parameters in procfs of host system", open since 2023), posted from the
 owner's GitHub account (Axoineo) only when the owner says so. Why a comment and not a new
