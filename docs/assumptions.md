@@ -549,6 +549,27 @@ Product `lineage_verone_x86_64-bp4a-userdebug` (`phone/`), built with `phone/bui
   Longer term (M4 or later): an unprivileged container, so the host kernel is out of
   the phone's reach by default (D-021).
 
+**A-26 (fail, M2-04 second boot): the protection held, but shutdown hit the host's disk.**
+2026-11-30 14:29, same laptop, image with the protection and optional v1 cgroups.
+
+- The protection worked: `write /proc/sys/kernel/sysrq 0` and the `modprobe` write failed
+  with "Read-only file system", and the kernel log has no sysrq line.
+- Android got one step further and stopped on cgroup v2: Docker has already mounted it
+  for the container, so Android's own mount fails ("Device or resource busy") and the
+  setup gives up again. Fix: the vendor `cgroups.json` also marks `Cgroups2` optional.
+- The failed boot ran Android's shutdown again. Unmounting `/data` failed, so init called
+  `EXT4_IOC_SHUTDOWN` on the filesystem under it. The phone's `/data` was a folder on the
+  laptop's `/home` partition, so **the whole `/home` partition was shut down** (kernel:
+  `EXT4-fs (nvme0n1p3): shut down requested`); Chrome and the desktop failed and the owner
+  restarted the laptop. The 12:52 boot did the same. The shutdown flushes first, and
+  `/home` mounted cleanly afterwards. The same shutdown code can also `swapoff` and reset
+  `zram0` (the laptop's swap). Fix for the build: `DoReboot` flushes and goes straight to
+  the final reboot call, which in a container only ends the container
+  (`phone/patches/lineage-23.2/system/core/0003`).
+- Defence in depth for M2-07: each phone's `/data` on its own filesystem (an image file
+  mounted through a loop device), so nothing the phone does to its filesystem can reach
+  the host's partitions. Tests from now on use that.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
