@@ -43,6 +43,7 @@ the design is changed.
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 | yes | untested |
 | A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). On 2026-11-25 none was published for Android 16 or 17. | M3 | yes | untested |
 | A-31 | Android 15 and newer boot in the container engine only when the host's kernel has loop devices and device-mapper available (modules `loop` and `dm_mod`). Verone's host check and first run must load them. | M2 | yes | **pass** 2026-11-27 (fails without, boots with) |
+| A-32 | ARM-only apps can run on Verone Phone through a translation layer that Verone may legally fetch on the user's computer after consent (D-008), with acceptable speed. Candidates: Google's `libndk_translation`, Intel's `libhoudini`; neither is open source. | M3 | yes | untested |
 
 ## Evidence
 
@@ -569,6 +570,31 @@ Product `lineage_verone_x86_64-bp4a-userdebug` (`phone/`), built with `phone/bui
 - Defence in depth for M2-07: each phone's `/data` on its own filesystem (an image file
   mounted through a loop device), so nothing the phone does to its filesystem can reach
   the host's partitions. Tests from now on use that.
+
+**A-26 (progress, M2-04): Verone Phone runs on the laptop.** 2026-11-30. After 14 more
+fixes (all in `phone/`, each recorded in its commit), the build boots on the build
+machine in 8 to 11 s (software graphics) and on the owner's laptop in 13 to 32 s with
+the Intel GPU (Mesa, OpenGL ES 3.2), with the host's kernel settings unchanged before and
+after every boot (`tests/m2/host-check.sh`). Test boots now run on the build machine first
+(`tests/m2/vm-boot.sh`), so a failing build is never copied to the laptop.
+
+- What the fixes were about: cgroup v2 hosts; device nodes Android needs before ueventd
+  has walked the host's `/sys`; BPF on a host kernel that already has BPF programs and
+  keeps unprivileged BPF off (netbpfload accepts both, netd gets `CAP_BPF`); memfd on
+  kernels without ashmem, also inside WebView's sandbox; the shader-cache priming crash
+  with software graphics; LineageOS's non-debuggable userdebug and adbd without a TCP
+  port; the container's strict reverse-path filter, which dropped every incoming packet;
+  secure screens (passwords) black in the window; lockdown crashing on the missing USB
+  port manager.
+- Host needs, besides `loop` and `dm_mod` (A-31): the legacy iptables tables and the
+  `xt_*` modules Android's firewall uses (`MARK` is required for incoming connections).
+  The owner's list is `/etc/modules-load.d/verone.conf`. Also: an Arch kernel update
+  removes the running kernel's modules until the next restart, so nothing new loads.
+- The owner's check (2026-11-30): setup screens, home screen and lock screen password
+  work; "it seems smooth". Not working yet: YouTube video in the browser (the web
+  renderer dies without a message; to investigate), apps built only for ARM (A-32), and
+  everything that needs Google (M3). LineageOS's browser crashes once when opening its
+  menu (its own bug).
 
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
