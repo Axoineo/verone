@@ -654,6 +654,27 @@ downloaded modules, and the Play Store offers "Update Google Play services". Sti
 check: the Play Store page's wording (phone or tablet), Chrome and Gmail. Privacy:
 screenshots that show the owner's own pages or accounts are not kept in the repository.
 
+**A-28 (M3-02): current Google Play services on Verone Phone 16.** 2026-11-30 evening.
+The Play Store's update of Google Play services to 26.45.31 kept failing with
+`INSTALL_FAILED_CONFLICTING_PROVIDER: provider name com.google.settings … is already
+used`: newer GmsCore serves `com.google.settings` itself, and GSF 14 (the workaround
+for the old GmsCore) still declares it. Route that worked, all on the owner's laptop:
+
+1. Boot with MindTheGapps 16 plus GSF 14; the owner signs in.
+2. While the Play Store downloads the update, keep hard links to every file in
+   `/data/app/vmdl*.tmp/` (base APK, `config.en`, `config.xxhdpi` and eight
+   `*Dynamite_installtime`-style splits). All eleven verify; signer `5f239127…9dfb5402`
+   with a signed rotation chain `f0fd6c5b…` (Google) → `7ce83c1b…` → `5f239127…`.
+3. Restart the same data with GSF 16 (the APK needs a new modification time: both GSF
+   files carry the zip date 2009-01-01, so Android's package cache kept parsing GSF 14),
+   and `adb install-multiple` the eleven files.
+4. Result after a restart: GmsCore 26.45.31, GSF 16, the Google account still signed in,
+   no crashes.
+
+M3-04 must turn this into a cleaner first-run flow for M4. Google Pay refuses the
+device ("does not meet required security standards"): Play Integrity, expected under
+D-005; payment and banking apps go into the user guide's "not supported" list.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
