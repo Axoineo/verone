@@ -36,6 +36,10 @@ set +u
 # LineageOS keeps its Android release name in vendor/lineage/vars/aosp_target_release
 # (bp4a for LineageOS 23.2); breakfast uses it the same way.
 source vendor/lineage/vars/aosp_target_release
+# Test builds stay debuggable with adb open on the container network, so Verone's window
+# (scrcpy) and developer tools can connect. LineageOS otherwise sets ro.debuggable=0 and
+# ro.adb.secure=1 on userdebug. Releases need protected adb (M4).
+export WITH_ADB_INSECURE=true
 lunch "lineage_verone_x86_64-$aosp_target_release-userdebug" || { stamp "BUILD-FAILED: lunch"; exit 1; }
 SECONDS=0
 stamp "build started on $(nproc) cores"

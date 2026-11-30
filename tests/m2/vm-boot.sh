@@ -11,7 +11,10 @@ NAME=m2-test
 sudo modprobe binder_linux devices=binder,hwbinder,vndbinder 2>/dev/null
 # Android's firewall (netd) uses the legacy iptables tables; containers cannot load them.
 sudo modprobe -a ip_tables ip6_tables iptable_filter iptable_mangle iptable_raw iptable_nat \
-  ip6table_filter ip6table_mangle ip6table_raw ip6table_nat 2>/dev/null
+  ip6table_filter ip6table_mangle ip6table_raw ip6table_nat \
+  xt_mark xt_connmark xt_owner xt_bpf xt_comment xt_conntrack xt_state xt_TCPMSS xt_NFLOG \
+  xt_quota xt_socket xt_pkttype xt_length xt_limit xt_iprange xt_u32 xt_MASQUERADE xt_REDIRECT \
+  ipt_REJECT ip6t_REJECT 2>/dev/null
 sudo docker rm -f "$NAME" >/dev/null 2>&1
 sudo docker volume rm "$NAME-data" >/dev/null 2>&1
 for dev in $(losetup -j "$IMG" -O NAME -n 2>/dev/null); do sudo losetup -d "$dev"; done
@@ -40,6 +43,10 @@ done
 echo "result: $state after ${SECONDS}s ($(sudo docker ps -a --filter name=$NAME --format '{{.Status}}'))"
 if [ "$state" = booted ]; then
   sudo docker exec "$NAME" sh -c 'echo "android $(getprop ro.build.version.release), $(getprop ro.product.model), $(getprop ro.build.characteristics)"; wm size; wm density'
+  ip=$(sudo docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$NAME")
+  echo "debuggable=$(sudo docker exec "$NAME" getprop ro.debuggable) adb_secure=$(sudo docker exec "$NAME" getprop ro.adb.secure)"
+  ping -c1 -W2 "$ip" >/dev/null && echo "ping from host: ok" || echo "ping from host: FAILED"
+  if command -v adb >/dev/null; then adb connect "$ip:5555" >/dev/null; echo "adb shell: $(timeout 10 adb -s "$ip:5555" shell echo ok 2>&1)"; adb disconnect "$ip:5555" >/dev/null; fi
 else
   sudo journalctl --since "$since" --no-pager -o cat | grep -E "reboot_on_failure|Reboot start|exited with status [1-9]|FATAL|Fatal|crashed" | tail -8 | cut -c1-220
 fi

@@ -31,3 +31,8 @@ PRODUCT_COPY_FILES += \
 # priming only makes the first frames slightly slower. Revisit with the display work (M4).
 PRODUCT_VENDOR_PROPERTIES += \
     service.sf.prime_shader_cache=0
+
+# A container has no USB: adbd listens on the container's network (port 5555), which
+# only the computer itself can reach.
+PRODUCT_VENDOR_PROPERTIES += \
+    service.adb.tcp.port=5555
