@@ -45,6 +45,7 @@ if [ "$state" = booted ]; then
   sudo docker exec "$NAME" sh -c 'echo "android $(getprop ro.build.version.release), $(getprop ro.product.model), $(getprop ro.build.characteristics)"; wm size; wm density'
   ip=$(sudo docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$NAME")
   echo "debuggable=$(sudo docker exec "$NAME" getprop ro.debuggable) adb_secure=$(sudo docker exec "$NAME" getprop ro.adb.secure)"
+  sleep 10  # the network comes up a few seconds after boot_completed
   ping -c1 -W2 "$ip" >/dev/null && echo "ping from host: ok" || echo "ping from host: FAILED"
   if command -v adb >/dev/null; then adb connect "$ip:5555" >/dev/null; echo "adb shell: $(timeout 10 adb -s "$ip:5555" shell echo ok 2>&1)"; adb disconnect "$ip:5555" >/dev/null; fi
 else
