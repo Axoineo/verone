@@ -32,6 +32,8 @@ stop and raise it with the owner.
 | D-021 | 2026-11-25 | The phone reaches the computer (clipboard, files, notifications, links, camera, microphone, location) only through capabilities the user grants, each off until allowed. The app states plainly that permissions are not a security wall while the container is privileged. | accepted |
 | D-022 | 2026-11-25 | Users choose the Android version during Verone's setup. The newest version is the default and recommended choice. Verone offers only versions it builds and tests; the first Verone Phone build (M2) is the newest LineageOS, and more versions are added as choices afterwards. Supersedes D-019. | accepted |
 | D-023 | 2026-11-30 | Phones run without full host rights before anyone but the owner gets Verone. No `--privileged`: only the devices and permissions Android needs, and root inside the phone mapped to an unprivileged user on the computer where the kernel allows it. Until then, Verone Phone's own build blocks the known paths to the host (sysrq, kernel and power settings, disk shutdown) and each phone keeps its data on its own filesystem. Promotes F-33. | accepted |
+| D-024 | 2026-11-30 | Verone's first preview runs Android 16. Android 17 becomes a choice once Google's apps exist for it on x86-64 and it passes Verone's tests; the newest *tested* version stays the default (D-022). | accepted |
+| D-025 | 2026-11-30 | For the developer preview, ARM apps run through Google's `libndk_translation`, fetched from Google's own download and extracted on the user's computer after consent; Verone never hosts it, and the user guide states its licence risk. A cleaner route is reviewed before 1.0. | accepted |
 
 ## Reasons
 
