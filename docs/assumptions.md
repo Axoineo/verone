@@ -675,6 +675,15 @@ M3-04 must turn this into a cleaner first-run flow for M4. Google Pay refuses th
 device ("does not meet required security standards"): Play Integrity, expected under
 D-005; payment and banking apps go into the user guide's "not supported" list.
 
+Owner's check after the update (2026-11-30, 21:30): "almost everything working"; Instagram
+runs smoothly. Open: **WhatsApp registration** on the owner's real number hung on the
+"use your other phone to confirm moving WhatsApp" code screen: tapping a code box shows no
+keyboard, and Back did nothing until the app was force-stopped (nothing was moved). Focus
+was on WhatsApp's window on display 0; scrcpy's mirror (display 2) holds no windows; no
+ANR. To try next: WhatsApp's "link as companion device" (QR code, keeps the real phone's
+account), and WhatsApp's own logs. Moving a real number off the owner's phone must be
+avoided in tests.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
