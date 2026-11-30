@@ -46,3 +46,8 @@ PRODUCT_COPY_FILES += \
 # (passwords), since it is the phone's only screen (frameworks/native 0001).
 PRODUCT_VENDOR_PROPERTIES += \
     ro.verone.secure_mirror=true
+
+# The window (remote submix) starts at Android's default media volume of 5/15, which is
+# -33 dB there: sound seemed missing on the laptop. Start louder (owner, 2026-11-30).
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.config.media_vol_default=12

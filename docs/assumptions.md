@@ -606,8 +606,11 @@ filter on syscall 373; `dex2oat32` hung in `futex_time32`). Results, fresh data 
   Clock, Files, Messaging, Settings, Camera, AudioFX, Calendar, Gallery, Jelly, Recorder,
   Twelve); web pages render (example.com, google.com) without renderer crashes; lockdown
   no longer crashes system_server; the lock screen password shows in the window.
-- Not working yet: **sound in the window** (media is routed to the remote submix and
-  scrcpy records it, but the laptop receives silence; to investigate); the clock used
+- Sound in the window works. It seemed missing because the media volume for the window's
+  output (remote submix) started at 5 of 15, which is -33 dB there; at 15 of 15 the
+  gain is 0 dB and the owner hears it well. Android keeps volume per output device, so
+  `cmd audio set-volume 3 15` while the window is connected sets the window's volume.
+  The build now starts at 12 of 15 (`ro.config.media_vol_default`). Not working yet: the clock used
   UTC until `persist.sys.timezone` was set (Verone must pass the host's time zone);
   the phone still lists `arm64-v8a` (native bridge from redroid's BoardConfig) without a
   translator (A-32); no dialer without a modem (A-27).
