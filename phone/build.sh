@@ -36,7 +36,8 @@ source vendor/lineage/vars/aosp_target_release
 lunch "lineage_verone_x86_64-$aosp_target_release-userdebug" || { stamp "BUILD-FAILED: lunch"; exit 1; }
 SECONDS=0
 stamp "build started on $(nproc) cores"
-m -j"$(nproc)" || { stamp "BUILD-FAILED: m after $((SECONDS / 60)) min"; exit 1; }
+# -k: keep building past a failure, so one run shows every error.
+m -k -j"$(nproc)" || { stamp "BUILD-FAILED: m after $((SECONDS / 60)) min"; exit 1; }
 stamp "build took $((SECONDS / 60)) min"
 
 stamp "packaging the container file system"
