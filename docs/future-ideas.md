@@ -53,7 +53,7 @@ reuse parts the roadmap already builds.
 | F-30 | Analysis mode: isolated network, traffic capture, before-and-after comparison of a phone's storage. Safe only on the VM engine. | L | Phase 7 |
 | F-31 | Pass real USB devices (for example security keys) into a phone. | M | Phase 7 |
 | F-32 | Bluetooth and NFC, real or simulated. | L | Phase 7 |
-| F-33 | Reduced-privilege container mode, if the container engine can run without full host privileges. | M | Phase 1 |
+| F-33 | Reduced-privilege container mode, if the container engine can run without full host privileges. **Promoted to the plan: D-023, task M2-09.** | M | Phase 1 |
 
 ## Server and teams
 
