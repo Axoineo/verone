@@ -621,7 +621,16 @@ filter on syscall 373; `dex2oat32` hung in `futex_time32`). Results, fresh data 
   network. Agents must not automate page loads on Google sites; video tests are the
   owner's, by hand.
 
-**A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
+**A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
+
+| Part | Source | Licence that applies | What Verone may do |
+|---|---|---|---|
+| Google apps for Android 16 x86-64 | `MindTheGapps-16.0.0-x86_64-20261129_045630.zip` (207,962,094 bytes, SHA-256 `d2158405…b1b99d1b5` as recorded by GitHub), built by GitHub Actions in `DaniTheSillyFem/MindTheGapps-16.0.0-x86_64` (a fork of `MustardChef/MindTheGapps-14.0.0-x86_64`, AGPL-3.0 build scripts). The workflow clones the official `gitlab.com/MindTheGapps/vendor_gapps` branch `baklava` and runs `make gapps_x86_64`; nothing else is added. | The APKs are Google's proprietary software; only the build scripts are open source. Google does not license redistribution. | Fetch on the user's computer after consent, from that release or by running the same build from MindTheGapps' official repository; never host or bundle (D-008). Before use, check that every APK is signed with Google's certificate. |
+| ARM translation `libndk_translation` | Google's Android SDK emulator system images (for example `x86_64-35-ext15_r01`), extracted locally; community tools document which build works | Android Software Development Kit License Agreement: use only to develop applications for compatible Android implementations; no redistribution | For the developer preview only (D-025): the user's computer downloads Google's image from Google, extracts the translator locally after consent. The user guide states the licence risk. Reviewed before 1.0. |
+| ARM translation `libhoudini` | Intel's, found in ChromeOS recovery images | Proprietary, no public licence for this use | Not used. |
+| Google apps from Google's own GSI (`x86_64+GMS`) | Google's Android 16 GSI | Google's GSI terms: for testing apps | Not used (last resort only, after asking the owner). |
+
+ 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
 Failed to open loop-control: No such device`), and init rebooted with reason
