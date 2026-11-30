@@ -520,6 +520,35 @@ Product `lineage_verone_x86_64-bp4a-userdebug` (`phone/`), built with `phone/bui
 - Copying the image to the laptop ran at well under 1 MB/s and stalled once; `rsync
   --partial` with retries resumes it.
 
+**A-26 (fail, M2-04 first boot): the phone stopped, and its shutdown stopped the laptop.**
+2026-11-30, reference laptop, `verone-phone:16-m2` with 1080x2400 at 420 dpi, 60 Hz.
+
+- Why the phone stopped: Android 16 sets up its process groups (cgroups) in one pass and
+  gives up at the first failure. On a host that uses only cgroup v2 (Arch), mounting
+  the old v1 `blkio` controller fails ("Failed to setup blkio cgroup ... Operation not
+  permitted"), so `/sys/fs/cgroup/system` (new in Android 16's system/app split) is
+  never made. No service can start, `apexd-bootstrap` fails, and init reboots with
+  `reboot,bootloader,bootstrap-apexd-failed`. Android 15 survived the same blkio
+  failure because it did not need `/sys/fs/cgroup/system`. Fix for the build: a vendor
+  `cgroups.json` that marks the v1 controllers optional (a later file replaces an
+  earlier entry of the same name, `libprocessgroup/util/util.cpp`).
+- Why the laptop stopped: during that reboot Android's init wrote `e` to
+  `/proc/sysrq-trigger` (`init/reboot.cpp`; kernel log: `sysrq: Terminate All Tasks`).
+  The phone container is privileged and Android mounts its own `/proc`, so this reached
+  the **host kernel**: every process on the laptop got SIGTERM (NetworkManager, D-Bus,
+  the desktop session). The owner had to restart the laptop from a text console.
+- The same init can also write `u` (remount every disk read-only), `c` (crash the
+  kernel) and `i` (kill all) there, and its start-up files write host-wide kernel
+  settings: `kernel.sysrq`, `kernel.modprobe` (emptied, which stops the host loading
+  modules on demand; a likely reason `loop` and `dm_mod` had to be loaded by hand in
+  A-31), `kernel.panic_on_oops=1`, `hung_task_panic` (llkd), and `/sys/power/state`.
+  This is redroid's design, so Verone 0.1.0's phones have the same exposure.
+- Fix for the build (M2): in first-stage init, right after Android mounts `/proc`,
+  hide `/proc/sysrq-trigger` behind `/dev/null` and make `/proc/sys` read-only except
+  `/proc/sys/net` (per network namespace). Writes then fail harmlessly inside the phone.
+  Longer term (M4 or later): an unprivileged container, so the host kernel is out of
+  the phone's reach by default (D-021).
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
