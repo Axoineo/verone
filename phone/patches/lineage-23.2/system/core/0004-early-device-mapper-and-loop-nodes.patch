@@ -1,0 +1,33 @@
+From 3271e38d69bd24a577d73be59d686e097c6a5ced Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 15:37:03 +0530
+Subject: [PATCH] Create device-mapper and loop-control in first stage
+
+apexd-bootstrap opens /dev/device-mapper right away, but ueventd creates
+device nodes by walking the host's whole /sys and was not done in time
+(Failed to open device-mapper; three boots in a row on 2026-11-30).
+---
+ init/first_stage_init.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
+index 119db89..5243f2c 100644
+--- a/init/first_stage_init.cpp
++++ b/init/first_stage_init.cpp
+@@ -405,6 +405,13 @@ int FirstStageMain(int argc, char** argv) {
+         }
+     }
+ 
++    // Verone: apexd-bootstrap needs device-mapper and loop-control at once, but ueventd
++    // creates device nodes by walking the host's whole /sys, which can take longer than
++    // apexd waits ("Failed to open device-mapper"). Create both nodes now, as ueventd
++    // would (root, 0600: ueventd.rc has no rule for them); ueventd keeps them.
++    mknod("/dev/device-mapper", S_IFCHR | 0600, makedev(10, 236));
++    mknod("/dev/loop-control", S_IFCHR | 0600, makedev(10, 237));
++
+     // These below mounts are done in first stage init so that first stage mount can mount
+     // subdirectories of /mnt/{vendor,product}/.  Other mounts, not required by first stage mount,
+     // should be done in rc files.
+-- 
+2.56.1
+
