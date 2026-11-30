@@ -1,0 +1,31 @@
+From a52bbc25ac3189bdf1fc420cc1b23b9dac76819a Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 13:41:32 +0000
+Subject: [PATCH] Do not crash on lockdown without a USB port manager
+
+A phone in a container has no USB hardware, so mPortManager is null and
+pressing Lockdown crashed system_server (NullPointerException in
+UsbService.StrongAuthTracker).
+
+Change-Id: Icd44139fcd28500e19d327e1e3a64e3d6a0e3b78
+---
+ services/usb/java/com/android/server/usb/UsbService.java | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/services/usb/java/com/android/server/usb/UsbService.java b/services/usb/java/com/android/server/usb/UsbService.java
+index 8a724d255..b20e35479 100644
+--- a/services/usb/java/com/android/server/usb/UsbService.java
++++ b/services/usb/java/com/android/server/usb/UsbService.java
+@@ -1719,6 +1719,9 @@ public class UsbService extends IUsbManager.Stub {
+              * a temporary solution until we remove user switch access from lockscreen under lockdown
+              * mode.
+              */
++            // Verone: a phone in a container has no USB port manager (no USB hardware), so
++            // lockdown crashed system_server with a NullPointerException here.
++            if (mPortManager == null) return;
+             if (lockDownTriggeredByUser || mUserManagerInternal.getMainUserId() == userId) {
+                 for (UsbPort port: mPortManager.getPorts()) {
+                     enableUsbDataInternal(port.getId(), !lockDownTriggeredByUser,
+-- 
+2.43.0
+
