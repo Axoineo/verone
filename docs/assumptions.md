@@ -501,6 +501,25 @@ manifest in `tests/m2/sync-lineage-redroid.sh`). 151 GB on disk.
   nativeSynchronizeKernelRCU error), `system/bpf` 0001 (fix booting), `system/core`
   0001 (fix booting). These are ported by hand in M2-03.
 
+**A-26 (in progress, M2-03): first build.** 2026-11-29 to 2026-11-30, build machine.
+Product `lineage_verone_x86_64-bp4a-userdebug` (`phone/`), built with `phone/build.sh`.
+**It builds:** a 1.5 GB container image (`verone-phone-lineage-23.2.tar.lz4`,
+1,584,774,455 bytes, SHA-256 `7be8fe1e…703e5c`).
+
+- Three runs, 16 h 20 min of building in all on 8 cores: run 1 stopped at 79% after
+  13 h 51 min; run 2 was stopped after 59 min to apply a fix; run 3 finished in 88 min.
+  Later runs reuse earlier work, so a rebuild after a small change takes about 1 to 2
+  hours. Disk after the build: 277 GB used, 208 GB free.
+- Fixes needed: lunch needs LineageOS's release name (`bp4a`, from
+  `vendor/lineage/vars/aosp_target_release`); Android's build scripts need `set +u`;
+  two of redroid's patches do not compile with LineageOS 23.2's newer clang, because
+  code they switch off or bring back has variables set but not used: `system/netd`
+  (fix booting) and `frameworks/av` ("bring back OMX": SoftAVCDec, SoftAVCEnc, SoftHEVC,
+  SoftMPEG2). Both fixes are in `phone/patches/lineage-23.2/`. The build now runs with
+  `m -k`, so one run shows every error.
+- Copying the image to the laptop ran at well under 1 MB/s and stalled once; `rsync
+  --partial` with retries resumes it.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
