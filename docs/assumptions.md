@@ -630,7 +630,31 @@ filter on syscall 373; `dex2oat32` hung in `futex_time32`). Results, fresh data 
 | ARM translation `libhoudini` | Intel's, found in ChromeOS recovery images | Proprietary, no public licence for this use | Not used. |
 | Google apps from Google's own GSI (`x86_64+GMS`) | Google's Android 16 GSI | Google's GSI terms: for testing apps | Not used (last resort only, after asking the owner). |
 
- 2026-11-27, reference laptop. The first boot of the Android 15 test image
+**A-30 (M3-02): the Google package is genuine; its old GmsCore needs GSF 14.** 2026-11-30,
+owner's laptop. Every APK in `MindTheGapps-16.0.0-x86_64-20261129_045630` has a valid
+v2/v3 signature whose content digest matches (`tests/m3/apk-certs.py`). Signers: Google's
+well-known certificate `f0fd6c5b…2d60db83` (Play Store, Google app, setup wizard, sync
+adapters, Exchange (v1), feedback, partner setup); GmsCore and GSF a newer key
+`7ce83c1b…c2905053` with a signed rotation proof from `f0fd6c5b…`; Wellbeing,
+GoogleRestore and AndroidAutoStub their own Google-named keys (valid, not linked to a
+known key); MindTheGapps' four overlays AOSP's public test key (expected). The package
+still pairs **GmsCore 22.21.16 (2022)** with GSF 16, which no longer serves
+`com.google.android.gsf.gservices`: Google's setup wizard and GmsCore crashed in a loop.
+With GSF 14 from the A-04 package (`MindTheGapps-14.0.0-x86_64-20240226`, same rotated
+Google key) the loop is gone (M1's fix, `tests/m1/gsf14-layer.sh`).
+
+**A-28 and A-24 (M3-02, progress): Google works on Verone Phone 16.** Same day. The owner
+went through Google's setup wizard and signed in with the throwaway account; the Play
+Store (updated itself to 54.4.11) installed **WhatsApp 2.26.46.82 as its native x86-64
+split** (`config.x86_64`: no ARM translation needed for it), and the owner logged in to
+WhatsApp. First, WhatsApp's country and number fields stayed disabled while the Play
+Store's update of Google Play services had failed ("Can't install Google Play
+services"); after the owner chose "Try again" it worked. GmsCore is still 22.21.16 with
+downloaded modules, and the Play Store offers "Update Google Play services". Still to
+check: the Play Store page's wording (phone or tablet), Chrome and Gmail. Privacy:
+screenshots that show the owner's own pages or accounts are not kept in the repository.
+
+**A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
 Failed to open loop-control: No such device`), and init rebooted with reason
