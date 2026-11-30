@@ -596,6 +596,28 @@ after every boot (`tests/m2/host-check.sh`). Test boots now run on the build mac
   everything that needs Google (M3). LineageOS's browser crashes once when opening its
   menu (its own bug).
 
+**A-26 (progress, M2-04): 64-bit-only build, agent's own test on the laptop.** 2026-11-30
+evening. The product now inherits redroid's `redroid_x86_64_only` (owner's decision): the
+32-bit side had failed twice on x86 (WebView's 32-bit renderer stopped by its own seccomp
+filter on syscall 373; `dex2oat32` hung in `futex_time32`). Results, fresh data disk:
+
+- Boots in 13 s; `zygote64`; WebView `x86_64`; the host's kernel settings unchanged.
+- Works: home screen; all 13 launcher apps open without a crash (Calculator, Contacts,
+  Clock, Files, Messaging, Settings, Camera, AudioFX, Calendar, Gallery, Jelly, Recorder,
+  Twelve); web pages render (example.com, google.com) without renderer crashes; lockdown
+  no longer crashes system_server; the lock screen password shows in the window.
+- Not working yet: **sound in the window** (media is routed to the remote submix and
+  scrcpy records it, but the laptop receives silence; to investigate); the clock used
+  UTC until `persist.sys.timezone` was set (Verone must pass the host's time zone);
+  the phone still lists `arm64-v8a` (native bridge from redroid's BoardConfig) without a
+  translator (A-32); no dialer without a modem (A-27).
+- Load: about 1.1 GB of memory at idle, 2.6 GB with the browser and a video page open;
+  `media.swcodec` (software H.264 for the window) is the main CPU user while the screen
+  changes (A-25, M2-08).
+- Repeated automated loads of YouTube made Google show a reCAPTCHA for the owner's
+  network. Agents must not automate page loads on Google sites; video tests are the
+  owner's, by hand.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
