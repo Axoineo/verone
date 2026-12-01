@@ -684,6 +684,18 @@ ANR. To try next: WhatsApp's "link as companion device" (QR code, keeps the real
 account), and WhatsApp's own logs. Moving a real number off the owner's phone must be
 avoided in tests.
 
+**A-28 (M3-05, progress): Verone Phone release build.** 2026-12-01. `VARIANT=user`, signed
+inline with Verone's own keys (`phone/make-release-keys.sh`; twelve keys, backed up on
+the owner's laptop, never in Git). Fixes needed: sepolicy's `keys.conf` needs
+`testkey` (a Verone key of that name); Android 16's **trade-in mode** limits adb to
+`tradeinmode` commands on release builds until setup is finished, which would leave the
+window black during setup (`ro.verone.no_trade_in_mode`, frameworks/base 0002); release
+builds switch adb off by default (`persist.sys.usb.config=adb`; still `ro.adb.secure=1`,
+only registered keys). It boots in 11 to 19 s **without `qemu=1`**, with
+`ro.build.type=user`, `ro.build.tags=release-keys`, `ro.debuggable=0`. With the
+eleven GmsCore 26.45.31 files from M3-02 installed before first use, the GSF 14 detour is
+not needed (`tests/m3/release-google-phone.sh`).
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
