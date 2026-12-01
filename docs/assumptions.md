@@ -729,6 +729,17 @@ long-term fix, with hardware decoding later, M2-08), or bring OMX back in the 64
 build. Also seen: `gpu_config.sh` sets `ro.boot.redroid_fps 30` in host mode (ignored
 when Verone passes 60).
 
+**Fixed (2026-12-01): video in apps.** The green stripes came from redroid's prebuilt
+`gralloc.gbm.so` (gbm_gralloc, MIT): for YV12 buffers it reports the image width as the
+luma pitch instead of the buffer's real stride, so Codec2's software decoders write rows
+shifted. Root cause and a three-point binary fix: redroid-doc #942 (by fogelmanjg; source
+fix proposed as remote-android/gbm_gralloc#2). All original bytes and their context
+matched Verone Phone's file (`f06f7b2e…b731621`); patched (`10015fc8…6699ea`) in the
+running phone, the owner confirmed YouTube plays correctly. `phone/fix-gralloc-gbm-yv12.py`
+now applies it in every build (idempotent, refuses any other file). Not fixed: the black
+picture with software drawing (`gralloc.redroid` has no `lock_ycbcr`); Verone uses the
+GPU path.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...

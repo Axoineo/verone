@@ -33,6 +33,12 @@ while read -r patch; do
   fi
 done < <(find . -name '*.patch' | sed 's|^\./||' | sort)
 
+stamp "binary fixes"
+# redroid's prebuilt gralloc.gbm.so reports the wrong YV12 row pitch: video in apps shows
+# green stripes (redroid-doc #942). Idempotent; refuses any other file.
+python3 -I "$HERE/fix-gralloc-gbm-yv12.py" "$TREE/device/redroid-prebuilts/prebuilts/x86_64/lib/hw/gralloc.gbm.so" ||
+  { stamp "BUILD-FAILED: gralloc fix"; exit 1; }
+
 cd "$TREE"
 # Android's build scripts use unset variables on purpose.
 set +u
