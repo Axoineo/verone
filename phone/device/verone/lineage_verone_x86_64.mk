@@ -51,3 +51,14 @@ PRODUCT_VENDOR_PROPERTIES += \
 # -33 dB there: sound seemed missing on the laptop. Start louder (owner, 2026-11-30).
 PRODUCT_VENDOR_PROPERTIES += \
     ro.config.media_vol_default=12
+
+# Release builds: no trade-in mode, so adb (Verone's window) works during first setup
+# (frameworks/base 0002, M3-05).
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.verone.no_trade_in_mode=true
+
+# Release builds switch adb off by default; Verone's window needs it. It stays protected:
+# ro.adb.secure=1 (only computers whose key Verone registers) and reachable only from the
+# user's computer over the container network. AdbService turns adb_enabled on from this.
+PRODUCT_VENDOR_PROPERTIES += \
+    persist.sys.usb.config=adb

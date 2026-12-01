@@ -621,6 +621,125 @@ filter on syscall 373; `dex2oat32` hung in `futex_time32`). Results, fresh data 
   network. Agents must not automate page loads on Google sites; video tests are the
   owner's, by hand.
 
+**A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
+
+| Part | Source | Licence that applies | What Verone may do |
+|---|---|---|---|
+| Google apps for Android 16 x86-64 | `MindTheGapps-16.0.0-x86_64-20261129_045630.zip` (207,962,094 bytes, SHA-256 `d2158405…b1b99d1b5` as recorded by GitHub), built by GitHub Actions in `DaniTheSillyFem/MindTheGapps-16.0.0-x86_64` (a fork of `MustardChef/MindTheGapps-14.0.0-x86_64`, AGPL-3.0 build scripts). The workflow clones the official `gitlab.com/MindTheGapps/vendor_gapps` branch `baklava` and runs `make gapps_x86_64`; nothing else is added. | The APKs are Google's proprietary software; only the build scripts are open source. Google does not license redistribution. | Fetch on the user's computer after consent, from that release or by running the same build from MindTheGapps' official repository; never host or bundle (D-008). Before use, check that every APK is signed with Google's certificate. |
+| ARM translation `libndk_translation` | Google's Android SDK emulator system images (for example `x86_64-35-ext15_r01`), extracted locally; community tools document which build works | Android Software Development Kit License Agreement: use only to develop applications for compatible Android implementations; no redistribution | For the developer preview only (D-025): the user's computer downloads Google's image from Google, extracts the translator locally after consent. The user guide states the licence risk. Reviewed before 1.0. |
+| ARM translation `libhoudini` | Intel's, found in ChromeOS recovery images | Proprietary, no public licence for this use | Not used. |
+| Google apps from Google's own GSI (`x86_64+GMS`) | Google's Android 16 GSI | Google's GSI terms: for testing apps | Not used (last resort only, after asking the owner). |
+
+**A-30 (M3-02): the Google package is genuine; its old GmsCore needs GSF 14.** 2026-11-30,
+owner's laptop. Every APK in `MindTheGapps-16.0.0-x86_64-20261129_045630` has a valid
+v2/v3 signature whose content digest matches (`tests/m3/apk-certs.py`). Signers: Google's
+well-known certificate `f0fd6c5b…2d60db83` (Play Store, Google app, setup wizard, sync
+adapters, Exchange (v1), feedback, partner setup); GmsCore and GSF a newer key
+`7ce83c1b…c2905053` with a signed rotation proof from `f0fd6c5b…`; Wellbeing,
+GoogleRestore and AndroidAutoStub their own Google-named keys (valid, not linked to a
+known key); MindTheGapps' four overlays AOSP's public test key (expected). The package
+still pairs **GmsCore 22.21.16 (2022)** with GSF 16, which no longer serves
+`com.google.android.gsf.gservices`: Google's setup wizard and GmsCore crashed in a loop.
+With GSF 14 from the A-04 package (`MindTheGapps-14.0.0-x86_64-20240226`, same rotated
+Google key) the loop is gone (M1's fix, `tests/m1/gsf14-layer.sh`).
+
+**A-28 and A-24 (M3-02, progress): Google works on Verone Phone 16.** Same day. The owner
+went through Google's setup wizard and signed in with the throwaway account; the Play
+Store (updated itself to 54.4.11) installed **WhatsApp 2.26.46.82 as its native x86-64
+split** (`config.x86_64`: no ARM translation needed for it), and the owner logged in to
+WhatsApp. First, WhatsApp's country and number fields stayed disabled while the Play
+Store's update of Google Play services had failed ("Can't install Google Play
+services"); after the owner chose "Try again" it worked. GmsCore is still 22.21.16 with
+downloaded modules, and the Play Store offers "Update Google Play services". Still to
+check: the Play Store page's wording (phone or tablet), Chrome and Gmail. Privacy:
+screenshots that show the owner's own pages or accounts are not kept in the repository.
+
+**A-28 (M3-02): current Google Play services on Verone Phone 16.** 2026-11-30 evening.
+The Play Store's update of Google Play services to 26.45.31 kept failing with
+`INSTALL_FAILED_CONFLICTING_PROVIDER: provider name com.google.settings … is already
+used`: newer GmsCore serves `com.google.settings` itself, and GSF 14 (the workaround
+for the old GmsCore) still declares it. Route that worked, all on the owner's laptop:
+
+1. Boot with MindTheGapps 16 plus GSF 14; the owner signs in.
+2. While the Play Store downloads the update, keep hard links to every file in
+   `/data/app/vmdl*.tmp/` (base APK, `config.en`, `config.xxhdpi` and eight
+   `*Dynamite_installtime`-style splits). All eleven verify; signer `5f239127…9dfb5402`
+   with a signed rotation chain `f0fd6c5b…` (Google) → `7ce83c1b…` → `5f239127…`.
+3. Restart the same data with GSF 16 (the APK needs a new modification time: both GSF
+   files carry the zip date 2009-01-01, so Android's package cache kept parsing GSF 14),
+   and `adb install-multiple` the eleven files.
+4. Result after a restart: GmsCore 26.45.31, GSF 16, the Google account still signed in,
+   no crashes.
+
+M3-04 must turn this into a cleaner first-run flow for M4. Google Pay refuses the
+device ("does not meet required security standards"): Play Integrity, expected under
+D-005; payment and banking apps go into the user guide's "not supported" list.
+
+Owner's check after the update (2026-11-30, 21:30): "almost everything working"; Instagram
+runs smoothly. Open: **WhatsApp registration** on the owner's real number hung on the
+"use your other phone to confirm moving WhatsApp" code screen: tapping a code box shows no
+keyboard, and Back did nothing until the app was force-stopped (nothing was moved). Focus
+was on WhatsApp's window on display 0; scrcpy's mirror (display 2) holds no windows; no
+ANR. To try next: WhatsApp's "link as companion device" (QR code, keeps the real phone's
+account), and WhatsApp's own logs. Moving a real number off the owner's phone must be
+avoided in tests.
+
+**A-28 (M3-05, progress): Verone Phone release build.** 2026-12-01. `VARIANT=user`, signed
+inline with Verone's own keys (`phone/make-release-keys.sh`; twelve keys, backed up on
+the owner's laptop, never in Git). Fixes needed: sepolicy's `keys.conf` needs
+`testkey` (a Verone key of that name); Android 16's **trade-in mode** limits adb to
+`tradeinmode` commands on release builds until setup is finished, which would leave the
+window black during setup (`ro.verone.no_trade_in_mode`, frameworks/base 0002); release
+builds switch adb off by default (`persist.sys.usb.config=adb`; still `ro.adb.secure=1`,
+only registered keys). It boots in 11 to 19 s **without `qemu=1`**, with
+`ro.build.type=user`, `ro.build.tags=release-keys`, `ro.debuggable=0`. With the
+eleven GmsCore 26.45.31 files from M3-02 installed before first use, the GSF 14 detour is
+not needed (`tests/m3/release-google-phone.sh`).
+
+Observation (2026-12-01): after the release phone was switched off from its power menu
+(`shutdown,userrequested`, ending cleanly through Verone's shutdown path, exit 130), **no
+loop device on the laptop was attached any more**, including the idle ones that backed
+the other (stopped) test phones' data disks; the disk image files were intact. Likely
+cause to verify: Android's `apexd` in a starting phone frees loop devices it sees as
+unused, and loop devices are shared with the host. A host-reaching effect for M2-09; until
+then Verone must attach a phone's data disk at every start (M2-07).
+
+**A-28 (M3-05 result): Play Integrity fails on the release build too.** 2026-12-01, owner's
+laptop, release build with Google signed in. Play Integrity API Checker: basic, device and
+strong integrity all **not met** (the test build earlier: `NO_INTEGRITY`). So the build
+type, keys and `qemu=1` were not the deciding factors. What remains cannot honestly
+change: no hardware-backed keystore (software KeyMint in a container), SELinux disabled
+(the host kernel does not run Android's policy), and a device model Google does not
+know. Passing would need a faked identity, which D-005 forbids. Consequence for users:
+apps that require Play Integrity (Google Pay, many banking apps, some games, ChatGPT's
+app login) do not work on Verone; their websites do. ChatGPT's Google login had worked
+in an earlier test while GmsCore was still the 2022 version, which probably did not
+offer the check at all. The release build stays: it is what users must get anyway.
+
+**A-25/M2-08 (open, 2026-12-01): video in apps broke with the 64-bit-only switch.** In the
+YouTube app on the release build, videos show green horizontal stripes over a smeared
+picture (GPU host mode, `ro.hardware.gralloc=gbm`, minigbm) or stay black (guest mode,
+`gralloc.redroid`, which logs `C2AllocatorGralloc: lockYCbCr (err=-38)`: YUV locking
+not implemented). Cause: `redroid_x86_64_only` sets `REDROID_DISABLE_OMX := true` and
+`ro.boot.use_redroid_c2=1`, so decoding moves from OMX (with redroid's SoftwareRenderer
+workaround, which worked on the 32+64-bit build) to Codec2 (`c2.android.*`) writing YUV
+into gralloc buffers. In host mode the decoder and Mesa likely disagree on the YUV
+layout (stride or plane offsets). Options: fix the Codec2 path with minigbm (the right
+long-term fix, with hardware decoding later, M2-08), or bring OMX back in the 64-bit
+build. Also seen: `gpu_config.sh` sets `ro.boot.redroid_fps 30` in host mode (ignored
+when Verone passes 60).
+
+**Fixed (2026-12-01): video in apps.** The green stripes came from redroid's prebuilt
+`gralloc.gbm.so` (gbm_gralloc, MIT): for YV12 buffers it reports the image width as the
+luma pitch instead of the buffer's real stride, so Codec2's software decoders write rows
+shifted. Root cause and a three-point binary fix: redroid-doc #942 (by fogelmanjg; source
+fix proposed as remote-android/gbm_gralloc#2). All original bytes and their context
+matched Verone Phone's file (`f06f7b2e…b731621`); patched (`10015fc8…6699ea`) in the
+running phone, the owner confirmed YouTube plays correctly. `phone/fix-gralloc-gbm-yv12.py`
+now applies it in every build (idempotent, refuses any other file). Not fixed: the black
+picture with software drawing (`gralloc.redroid` has no `lock_ycbcr`); Verone uses the
+GPU path.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...

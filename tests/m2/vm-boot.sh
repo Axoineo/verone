@@ -4,7 +4,8 @@
 # Run on the build machine after phone/build.sh:  ~/verone-phone/../vm-boot.sh
 # Prints whether the phone finished booting and, if not, why init stopped.
 set -uo pipefail
-TAR="$HOME/verone-phone-lineage-23.2.tar.lz4"
+TAR="${TAR:-$HOME/verone-phone-lineage-23.2.tar.lz4}"
+ENTRY="${ENTRY:-[\"/init\", \"qemu=1\", \"androidboot.hardware=redroid\"]}"
 IMG="$HOME/m2-test-data.img"
 NAME=m2-test
 
@@ -25,7 +26,7 @@ LOOP=$(sudo losetup -f --show "$IMG")
 sudo docker volume create --driver local --opt type=ext4 --opt device="$LOOP" "$NAME-data" >/dev/null
 
 sudo docker rmi verone-phone:test >/dev/null 2>&1
-lz4 -dc "$TAR" | sudo docker import -c 'ENTRYPOINT ["/init", "qemu=1", "androidboot.hardware=redroid"]' - verone-phone:test >/dev/null
+lz4 -dc "$TAR" | sudo docker import -c "ENTRYPOINT $ENTRY" - verone-phone:test >/dev/null
 
 since=$(date '+%Y-%m-%d %H:%M:%S')
 sudo docker run -d --privileged --name "$NAME" -v "$NAME-data:/data" verone-phone:test \
@@ -47,6 +48,11 @@ if [ "$state" = booted ]; then
   echo "debuggable=$(sudo docker exec "$NAME" getprop ro.debuggable) adb_secure=$(sudo docker exec "$NAME" getprop ro.adb.secure)"
   sleep 10  # the network comes up a few seconds after boot_completed
   ping -c1 -W2 "$ip" >/dev/null && echo "ping from host: ok" || echo "ping from host: FAILED"
+  # Release builds accept adb only from known computers: authorise this one, as Verone
+  # will authorise the user's computer.
+  if [ "$(sudo docker exec "$NAME" getprop ro.adb.secure)" = 1 ] && [ -f "$HOME/.android/adbkey.pub" ]; then
+    sudo docker exec -i "$NAME" sh -c 'cat >> /data/misc/adb/adb_keys; chmod 640 /data/misc/adb/adb_keys; chown system:shell /data/misc/adb/adb_keys' < "$HOME/.android/adbkey.pub"
+  fi
   if command -v adb >/dev/null; then adb connect "$ip:5555" >/dev/null; echo "adb shell: $(timeout 10 adb -s "$ip:5555" shell echo ok 2>&1)"; adb disconnect "$ip:5555" >/dev/null; fi
 else
   sudo journalctl --since "$since" --no-pager -o cat | grep -E "reboot_on_failure|Reboot start|exited with status [1-9]|FATAL|Fatal|crashed" | tail -8 | cut -c1-220

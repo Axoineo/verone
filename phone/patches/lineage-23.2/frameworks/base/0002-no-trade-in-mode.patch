@@ -1,0 +1,35 @@
+From 29fc3a143ad9ada684b90c9a5da47b23ee3737b2 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 1 Dec 2026 04:54:27 +0000
+Subject: [PATCH] Do not start trade-in mode on Verone Phone
+
+On release builds trade-in mode limits adb to tradeinmode commands until
+the device is set up, so Verone's window (scrcpy over adb) cannot show
+the setup screens. A phone in a container is never traded in; with
+ro.verone.no_trade_in_mode set, TradeInModeService is not started.
+
+Change-Id: I963fc76baddfdbf72a3aa21e825c755d3f709b87
+---
+ services/java/com/android/server/SystemServer.java | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
+index a184d6a7e..ae25e8cfa 100644
+--- a/services/java/com/android/server/SystemServer.java
++++ b/services/java/com/android/server/SystemServer.java
+@@ -1837,7 +1837,11 @@ public final class SystemServer implements Dumpable {
+                 t.traceEnd();
+             }
+ 
+-            if (!isWatch && !isTv && !isAutomotive && enableTradeInMode()) {
++            // Verone: a phone in a container on the user's computer is never traded in. On
++            // release builds trade-in mode limits adb to "tradeinmode" commands until setup is
++            // finished, which leaves Verone's window (scrcpy over adb) black during setup.
++            if (!isWatch && !isTv && !isAutomotive && enableTradeInMode()
++                    && !SystemProperties.getBoolean("ro.verone.no_trade_in_mode", false)) {
+                 t.traceBegin("StartTradeInModeService");
+                 mSystemServiceManager.startService(TradeInModeService.class);
+                 t.traceEnd();
+-- 
+2.43.0
+

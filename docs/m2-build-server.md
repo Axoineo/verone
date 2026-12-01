@@ -3,6 +3,12 @@
 Status: **decided** on 2026-11-29: the owner started a Google Cloud free trial ($300 of
 credit for 90 days) on their own account. M2 runs on it (`phases/m2.md`).
 
+## Credit used
+
+| Date | Used | Of | Notes |
+|---|---|---|---|
+| 2026-12-01 | ₹1,698 (about 6%) | ₹28,569 trial credit | three days: first full build (16 h), about 15 incremental builds, test boots; machine off when idle |
+
 ## What the build needs
 
 M2 builds Verone Phone from LineageOS 24 (Android 17) source (D-018, D-022). The owner's
