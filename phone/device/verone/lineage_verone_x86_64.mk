@@ -51,3 +51,8 @@ PRODUCT_VENDOR_PROPERTIES += \
 # -33 dB there: sound seemed missing on the laptop. Start louder (owner, 2026-11-30).
 PRODUCT_VENDOR_PROPERTIES += \
     ro.config.media_vol_default=12
+
+# Release builds: no trade-in mode, so adb (Verone's window) works during first setup
+# (frameworks/base 0002, M3-05).
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.verone.no_trade_in_mode=true
