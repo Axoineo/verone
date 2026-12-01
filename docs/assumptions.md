@@ -740,6 +740,17 @@ now applies it in every build (idempotent, refuses any other file). Not fixed: t
 picture with software drawing (`gralloc.redroid` has no `lock_ycbcr`); Verone uses the
 GPU path.
 
+**A-32 (M3-03, progress): ARM translation installed.** 2026-12-01, owner's laptop.
+`x86_64-35-ext15_r01.zip` from dl.google.com, SHA-1 `47bd387a…2fdb` as listed in
+Google's own `sys-img2-*.xml`; the 82 translator files extracted with
+fogelmanjg/redroid-ndk-translation's `extract.py` (kept as `tests/m3/vendor/ndk-extract.py`,
+read before use) in a throwaway Alpine container; `libndk_translation.so` SHA-256
+`504b0c8a…264a5d`, 3,893,208 bytes, the build that tool's catalog lists as working
+(id `ndk-api35-fa529513`, MD5 prefix). Layer: `tests/m3/arm-layer.sh`, with
+`ro.dalvik.vm.native.bridge=libndk_translation.so` in `/vendor/build.prop` (the build had
+redroid's `libnb.so` without a translator). zygote64 starts with
+`-XX:NativeBridge=libndk_translation.so`; only arm64 apps are possible (64-bit-only phone).
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
