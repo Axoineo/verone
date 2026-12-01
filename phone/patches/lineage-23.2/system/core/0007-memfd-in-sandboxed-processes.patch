@@ -1,0 +1,43 @@
+From 8f34cdda1ffcb2adc1d2433451c3d251f175a640 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 18:34:33 +0530
+Subject: [PATCH] Recognise memfds in sandboxed processes
+
+WebView's sandboxed renderer may not readlink /proc/self/fd, so
+is_memfd_fd() returned false, libcutils fell back to the missing
+/dev/ashmem, and pages stayed white. When readlink is not permitted,
+decide by F_GET_SEALS, which only memfds support; the seal check stays.
+---
+ libcutils/ashmem-dev.cpp | 13 ++++++++-----
+ 1 file changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/libcutils/ashmem-dev.cpp b/libcutils/ashmem-dev.cpp
+index 44c417a..1c2fb8d 100644
+--- a/libcutils/ashmem-dev.cpp
++++ b/libcutils/ashmem-dev.cpp
+@@ -202,14 +202,17 @@ static int __ashmem_check_failure(int fd, int result) {
+ static bool is_memfd_fd(int fd) {
+     std::string fd_path = android::base::StringPrintf("/proc/self/fd/%d", fd);
+     std::string result;
+-    if (!android::base::Readlink(fd_path, &result)) {
++    if (android::base::Readlink(fd_path, &result)) {
++        if (!result.starts_with("/memfd:")) {
++            return false;
++        }
++    } else if (errno != EPERM && errno != EACCES) {
+         ALOGE("readlink(%s) failed: %m", fd_path.c_str());
+         return false;
+     }
+-
+-    if (!result.starts_with("/memfd:")) {
+-        return false;
+-    }
++    // Verone: in sandboxed processes (WebView's renderer) readlink on /proc/self/fd is not
++    // allowed. Then rely on the seal check below: only memfds support F_GET_SEALS, so an
++    // ashmem or other fd still fails it.
+ 
+     // b/498720726: Ensure that the memfd has the same restrictions on its size that an ashmem fd
+     // would. Otherwise, memfds that aren't sealed against size changes can be treated as valid
+-- 
+2.56.1
+

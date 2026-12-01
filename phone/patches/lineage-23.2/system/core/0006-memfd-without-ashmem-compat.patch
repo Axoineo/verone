@@ -1,0 +1,35 @@
+From c68824ce8ad3575a8fd539d89e3febb624c25288 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 16:39:46 +0530
+Subject: [PATCH] Use memfd on kernels without ashmem-memfd compat
+
+Upstream kernels have no ashmem and do not answer ashmem ioctls on a
+memfd. libcutils then refused memfd, fell back to /dev/ashmem, and
+system_server died: Failed to create ashmem.
+---
+ libcutils/ashmem-dev.cpp | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/libcutils/ashmem-dev.cpp b/libcutils/ashmem-dev.cpp
+index 6c98b1b..44c417a 100644
+--- a/libcutils/ashmem-dev.cpp
++++ b/libcutils/ashmem-dev.cpp
+@@ -96,9 +96,12 @@ static bool __has_memfd_support() {
+     // Check that the kernel supports the ashmem ioctls on a memfd.
+     int ashmem_size = TEMP_FAILURE_RETRY(ioctl(fd, ASHMEM_GET_SIZE, 0));
+     if (ashmem_size != static_cast<int>(buf_size)) {
+-        ALOGE("ioctl(ASHMEM_GET_SIZE): %d != buf_size: %zd , no ashmem-memfd compat support",
+-              ashmem_size, buf_size);
+-        return false;
++        // Verone: upstream Linux kernels (5.18 and later) have neither ashmem nor the
++        // ashmem ioctls on a memfd; only Android's own kernels do. libcutils handles memfds
++        // itself (is_memfd_fd), so use memfd anyway instead of failing over to a missing
++        // /dev/ashmem.
++        ALOGW("ioctl(ASHMEM_GET_SIZE): %d != buf_size: %zd , no ashmem-memfd compat support; "
++              "Verone uses memfd anyway", ashmem_size, buf_size);
+     }
+ 
+     if (debug_log) {
+-- 
+2.56.1
+

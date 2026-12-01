@@ -31,8 +31,19 @@ stop and raise it with the owner.
 | D-020 | 2026-11-25 | Google services are the recommended choice at first run. Google's apps are still fetched on the user's computer after the user agrees (D-008), and the user registers the device with Google (D-005). Whether a Google-free phone stays a supported mode (D-014) is for the owner to decide. | accepted |
 | D-021 | 2026-11-25 | The phone reaches the computer (clipboard, files, notifications, links, camera, microphone, location) only through capabilities the user grants, each off until allowed. The app states plainly that permissions are not a security wall while the container is privileged. | accepted |
 | D-022 | 2026-11-25 | Users choose the Android version during Verone's setup. The newest version is the default and recommended choice. Verone offers only versions it builds and tests; the first Verone Phone build (M2) is the newest LineageOS, and more versions are added as choices afterwards. Supersedes D-019. | accepted |
+| D-023 | 2026-11-30 | Phones run without full host rights before anyone but the owner gets Verone. No `--privileged`: only the devices and permissions Android needs, and root inside the phone mapped to an unprivileged user on the computer where the kernel allows it. Until then, Verone Phone's own build blocks the known paths to the host (sysrq, kernel and power settings, disk shutdown) and each phone keeps its data on its own filesystem. Promotes F-33. | accepted |
 
 ## Reasons
+
+**D-023.** On 2026-11-30 the first boots of Verone Phone on the owner's laptop stopped
+every program on it (Android's shutdown wrote to `/proc/sysrq-trigger`) and shut down
+its `/home` partition (Android's `EXT4_IOC_SHUTDOWN` on the filesystem under `/data`).
+This is not a kernel bug: a privileged container is root on the host with the limits
+switched off, so the kernel obeys it. Every Verone phone so far, including 0.1.0, has
+had that power, and the userdebug build gives root inside the phone over `adb`. The
+build-level blocks (A-26, M2-04) close the paths seen so far but cannot prove there are
+no others; only a phone without host rights can. Owner's decision on 2026-11-30: this is
+required before the preview for friends.
 
 **D-002.** Measured on the owner's laptop (8 GB RAM, 4 cores): the container engine
 boots Android 14 in 23 s and uses about 860 MB RAM. A virtual machine needs roughly

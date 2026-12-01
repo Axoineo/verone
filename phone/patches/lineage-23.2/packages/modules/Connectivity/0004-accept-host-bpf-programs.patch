@@ -1,0 +1,41 @@
+From 925d690aef7d9816227bdbde750111adb07ce555 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 16:20:39 +0530
+Subject: [PATCH] Accept BPF programs and maps the host kernel already has
+
+netbpfload expects a kernel with no BPF programs or maps yet (exit 32 and
+33). In a container the kernel is the host's, which has its own.
+---
+ bpf/loader/NetBpfLoad.cpp | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/bpf/loader/NetBpfLoad.cpp b/bpf/loader/NetBpfLoad.cpp
+index 2bd3d4e..16a59a7 100644
+--- a/bpf/loader/NetBpfLoad.cpp
++++ b/bpf/loader/NetBpfLoad.cpp
+@@ -1831,14 +1831,18 @@ static int doLoad(char** argv, char * const envp[]) {
+         errno = 0;
+         uint32_t progId = bpfGetNextProgId(0);  // expect 0 with errno == ENOENT
+         if (progId || errno != ENOENT) {
+-            ALOGE("bpfGetNextProgId(zero) returned %u (errno %d)", progId, errno);
+-            return 32;
++            // Verone: the phone shares the host's kernel, which already has its own BPF
++            // progs (systemd, for example); that is expected in a container.
++            ALOGW("Verone: host kernel already has BPF progs: bpfGetNextProgId(zero) returned %u (errno %d)",
++                  progId, errno);
+         }
+         errno = 0;
+         uint32_t mapId = bpfGetNextMapId(0);  // expect 0 with errno == ENOENT
+         if (mapId || errno != ENOENT) {
+-            ALOGE("bpfGetNextMapId(zero) returned %u (errno %d)", mapId, errno);
+-            return 33;
++            // Verone: the phone shares the host's kernel, which already has its own BPF
++            // maps (systemd, for example); that is expected in a container.
++            ALOGW("Verone: host kernel already has BPF maps: bpfGetNextMapId(zero) returned %u (errno %d)",
++                  mapId, errno);
+         }
+     } else if (isAtLeastKernelVersion(4, 14)) {  // implies S through U QPR2
+         // bpfGetNext{Prog,Map}Id require 4.14+
+-- 
+2.56.1
+

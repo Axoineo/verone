@@ -126,8 +126,8 @@ phone asks before an app uses the camera:
 
 **Honest limit:** the phone container is privileged today (`SECURITY.md`). Permissions
 make access visible and deliberate. They are **not** a wall against a malicious app inside
-the phone. That needs the reduced-privilege container (idea F-33) or the VM engine. The app
-and the user guide must say so.
+the phone. That needs a phone without full host rights (D-023, required before the preview
+for friends, task M2-09) or the VM engine. The app and the user guide must say so.
 
 ### 4. One-step install, with Google set up
 
@@ -149,6 +149,13 @@ page (D-005).
   builder at Android 15 (risk register, A-30). M3 must find or build a trustworthy
   package for the Android version Verone Phone uses. This is the biggest open risk for
   "latest Android with Google".
+- **Apps built only for phone chips (ARM).** Many apps, including the owner's own Flutter
+  app as first installed (2026-11-30), contain only ARM code and do not start on an
+  x86-64 computer ("libflutter.so is for EM_AARCH64"). Ordinary users need an ARM
+  translation layer, as Google's emulator and Waydroid use. The usable ones today are not
+  open source (Google's `libndk_translation`, Intel's `libhoudini`), so under D-008 Verone
+  could only fetch one on the user's computer after consent. Part of M3, next to Google's
+  apps (A-32).
 
 ## Milestones
 
@@ -158,8 +165,8 @@ Each milestone ends with something the owner can see and judge. No time estimate
 | ID | Name | What the owner sees at the end | Cost | Size |
 |---|---|---|---|---|
 | **M1** | Two answers on the laptop | (a) whether the Play Store treats a phone-configured system as a phone; (b) where the lag comes from, and a smoother window | none | small |
-| **M2** | Verone Phone, first build | `verone start` boots our LineageOS phone: modern home screen, Jelly browser downloading a file, setup screens | build server | large |
-| **M3** | Google on Verone Phone | signs in with Google; Play Store offers phone apps (WhatsApp without "tablet"); Chrome and Gmail work | none | medium |
+| **M2** | Verone Phone, first build | `verone start` boots our LineageOS phone: modern home screen, Jelly browser downloading a file, setup screens; the phone runs without full host rights (D-023) before a preview is shared | build server | large |
+| **M3** | Google on Verone Phone | signs in with Google; Play Store offers phone apps (WhatsApp without "tablet"); Chrome and Gmail work; ARM-only apps start (A-32) | none | medium |
 | **M4** | The app, version 0.2 | a friend installs one package, clicks through the first run and reaches a phone with Google, never opening a terminal | none | large |
 | **M5** | Bridge to the computer | clipboard, files, notifications, links, camera and microphone, each behind a permission | none | large |
 | **M6** | Developer mode | Android Studio sees the phone; logs, screen recording, APK drop, phone sizes, several phones, headless mode for CI | none | large |
@@ -249,6 +256,7 @@ Accepted by the owner on 2026-11-25 and recorded in `decisions.md`.
 | D-022 | Users choose the Android version during setup; the newest is the default. Versions are added one at a time, newest first. | supersedes D-019 |
 | D-020 | Google is offered as the recommended choice at first run, still fetched on the user's computer after consent. Whether a Google-free phone stays possible is the owner's call. | changes D-014 |
 | D-021 | The phone reaches the computer only through capabilities the user grants, each off by default, with the security limit stated plainly. | new |
+| D-023 | Phones run without full host rights before anyone but the owner gets Verone (accepted 2026-11-30). | promotes F-33 |
 
 Still open, for the owner:
 
@@ -269,6 +277,7 @@ Added to `assumptions.md` on 2026-11-25:
 | A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens; Google's setup wizard failed on redroid's AOSP image (A-15). | M3 |
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 |
 | A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). | M3 |
+| A-32 | ARM-only apps can run on Verone Phone through a translation layer that Verone may legally fetch on the user's computer after consent, with acceptable speed. | M3 |
 
 ## Sources
 

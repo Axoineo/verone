@@ -43,6 +43,7 @@ the design is changed.
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 | yes | untested |
 | A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). On 2026-11-25 none was published for Android 16 or 17. | M3 | yes | untested |
 | A-31 | Android 15 and newer boot in the container engine only when the host's kernel has loop devices and device-mapper available (modules `loop` and `dm_mod`). Verone's host check and first run must load them. | M2 | yes | **pass** 2026-11-27 (fails without, boots with) |
+| A-32 | ARM-only apps can run on Verone Phone through a translation layer that Verone may legally fetch on the user's computer after consent (D-008), with acceptable speed. Candidates: Google's `libndk_translation`, Intel's `libhoudini`; neither is open source. | M3 | yes | untested |
 
 ## Evidence
 
@@ -468,6 +469,157 @@ left out. `tests/m1/lag.sh`: 30 s of scripted scrolling in Settings while the wi
   (`android.hardware.graphics.allocator@2.0`) crashed 7 times during start-up with SIGFPE
   on the Intel GPU path, never during a measurement. On Android 15, scrcpy's sound capture
   failed ("Could not read audio: -4"); sound is A-10.
+
+**A-26 (in progress, M2-01): build machine.** 2026-11-29. Google Cloud, owner's free
+trial (project "My First Project", trial billing account), instance `verone-build` in
+`asia-south1-a` (Mumbai): `e2-highmem-8`, 8 cores (Intel Xeon 2.20 GHz), 62 GiB memory,
+500 GB `pd-balanced` disk (484 GB usable), Ubuntu 24.04.5 LTS. Login only with the key
+`~/.ssh/verone_build` on the owner's laptop, user `verone`; password login is off
+(`passwordauthentication no`). On the first day all 36 logins came from the owner's
+laptop; no failed attempts. Google's default firewall allows SSH (22) and remote desktop
+(3389) from anywhere and ICMP; only SSH listens. Installed: the LineageOS build tools for
+Ubuntu (356 packages), `repo` launcher 2.71, git 2.43 with git-lfs 3.4, ccache 4.9 (50 GB).
+The Google Cloud command-line tool 594.0.1 is on the owner's laptop in `~/google-cloud-sdk`
+(usage reporting off), signed in by the owner. Note: an install run over SSH hung when the
+connection dropped; long jobs now run on the machine with `nohup` and a log file.
+
+**A-26 (in progress, M2-02): source and patches.** 2026-11-29, build machine.
+LineageOS `lineage-23.2` (Android 16) synced shallowly (`repo init --depth=1`) with
+redroid's components for Android 16 (`device_redroid` branch `redroid-16.0.0`,
+`device_redroid-prebuilts`, `redroid-c2`, `redroid-omx`, `vendor_redroid`; local
+manifest in `tests/m2/sync-lineage-redroid.sh`). 151 GB on disk.
+
+- Lessons: Google's AOSP server answered "429 too many requests" to 16 parallel
+  fetches; `repo` then fell back to full-history fetches (the Rust and Clang prebuilts
+  grew to 71 and 55 GB instead of about 1 to 2 GB). Interrupting fetches left 11
+  projects that could not be checked out; they had to be deleted and fetched again
+  (`tests/m2/repair-projects.sh`). What works: `-j2`, `--retry-fetches=5`, and a
+  success check on `repo sync`'s exit status. The first script wrongly reported success
+  because it only checked that `build/envsetup.sh` existed.
+- redroid's `android-16.0.0_r2` patches on LineageOS 23.2, applied with `git am --3way`:
+  **18 of 22 apply**. Not applying, because LineageOS changed the same code:
+  `packages/modules/Connectivity` 0001 (fix booting) and 0002 (ignore
+  nativeSynchronizeKernelRCU error), `system/bpf` 0001 (fix booting), `system/core`
+  0001 (fix booting). These are ported by hand in M2-03.
+
+**A-26 (in progress, M2-03): first build.** 2026-11-29 to 2026-11-30, build machine.
+Product `lineage_verone_x86_64-bp4a-userdebug` (`phone/`), built with `phone/build.sh`.
+**It builds:** a 1.5 GB container image (`verone-phone-lineage-23.2.tar.lz4`,
+1,584,774,455 bytes, SHA-256 `7be8fe1e…703e5c`).
+
+- Three runs, 16 h 20 min of building in all on 8 cores: run 1 stopped at 79% after
+  13 h 51 min; run 2 was stopped after 59 min to apply a fix; run 3 finished in 88 min.
+  Later runs reuse earlier work, so a rebuild after a small change takes about 1 to 2
+  hours. Disk after the build: 277 GB used, 208 GB free.
+- Fixes needed: lunch needs LineageOS's release name (`bp4a`, from
+  `vendor/lineage/vars/aosp_target_release`); Android's build scripts need `set +u`;
+  two of redroid's patches do not compile with LineageOS 23.2's newer clang, because
+  code they switch off or bring back has variables set but not used: `system/netd`
+  (fix booting) and `frameworks/av` ("bring back OMX": SoftAVCDec, SoftAVCEnc, SoftHEVC,
+  SoftMPEG2). Both fixes are in `phone/patches/lineage-23.2/`. The build now runs with
+  `m -k`, so one run shows every error.
+- Copying the image to the laptop ran at well under 1 MB/s and stalled once; `rsync
+  --partial` with retries resumes it.
+
+**A-26 (fail, M2-04 first boot): the phone stopped, and its shutdown stopped the laptop.**
+2026-11-30, reference laptop, `verone-phone:16-m2` with 1080x2400 at 420 dpi, 60 Hz.
+
+- Why the phone stopped: Android 16 sets up its process groups (cgroups) in one pass and
+  gives up at the first failure. On a host that uses only cgroup v2 (Arch), mounting
+  the old v1 `blkio` controller fails ("Failed to setup blkio cgroup ... Operation not
+  permitted"), so `/sys/fs/cgroup/system` (new in Android 16's system/app split) is
+  never made. No service can start, `apexd-bootstrap` fails, and init reboots with
+  `reboot,bootloader,bootstrap-apexd-failed`. Android 15 survived the same blkio
+  failure because it did not need `/sys/fs/cgroup/system`. Fix for the build: a vendor
+  `cgroups.json` that marks the v1 controllers optional (a later file replaces an
+  earlier entry of the same name, `libprocessgroup/util/util.cpp`).
+- Why the laptop stopped: during that reboot Android's init wrote `e` to
+  `/proc/sysrq-trigger` (`init/reboot.cpp`; kernel log: `sysrq: Terminate All Tasks`).
+  The phone container is privileged and Android mounts its own `/proc`, so this reached
+  the **host kernel**: every process on the laptop got SIGTERM (NetworkManager, D-Bus,
+  the desktop session). The owner had to restart the laptop from a text console.
+- The same init can also write `u` (remount every disk read-only), `c` (crash the
+  kernel) and `i` (kill all) there, and its start-up files write host-wide kernel
+  settings: `kernel.sysrq`, `kernel.modprobe` (emptied, which stops the host loading
+  modules on demand; a likely reason `loop` and `dm_mod` had to be loaded by hand in
+  A-31), `kernel.panic_on_oops=1`, `hung_task_panic` (llkd), and `/sys/power/state`.
+  This is redroid's design, so Verone 0.1.0's phones have the same exposure.
+- Fix for the build (M2): in first-stage init, right after Android mounts `/proc`,
+  hide `/proc/sysrq-trigger` behind `/dev/null` and make `/proc/sys` read-only except
+  `/proc/sys/net` (per network namespace). Writes then fail harmlessly inside the phone.
+  Longer term (M4 or later): an unprivileged container, so the host kernel is out of
+  the phone's reach by default (D-021).
+
+**A-26 (fail, M2-04 second boot): the protection held, but shutdown hit the host's disk.**
+2026-11-30 14:29, same laptop, image with the protection and optional v1 cgroups.
+
+- The protection worked: `write /proc/sys/kernel/sysrq 0` and the `modprobe` write failed
+  with "Read-only file system", and the kernel log has no sysrq line.
+- Android got one step further and stopped on cgroup v2: Docker has already mounted it
+  for the container, so Android's own mount fails ("Device or resource busy") and the
+  setup gives up again. Fix: the vendor `cgroups.json` also marks `Cgroups2` optional.
+- The failed boot ran Android's shutdown again. Unmounting `/data` failed, so init called
+  `EXT4_IOC_SHUTDOWN` on the filesystem under it. The phone's `/data` was a folder on the
+  laptop's `/home` partition, so **the whole `/home` partition was shut down** (kernel:
+  `EXT4-fs (nvme0n1p3): shut down requested`); Chrome and the desktop failed and the owner
+  restarted the laptop. The 12:52 boot did the same. The shutdown flushes first, and
+  `/home` mounted cleanly afterwards. The same shutdown code can also `swapoff` and reset
+  `zram0` (the laptop's swap). Fix for the build: `DoReboot` flushes and goes straight to
+  the final reboot call, which in a container only ends the container
+  (`phone/patches/lineage-23.2/system/core/0003`).
+- Defence in depth for M2-07: each phone's `/data` on its own filesystem (an image file
+  mounted through a loop device), so nothing the phone does to its filesystem can reach
+  the host's partitions. Tests from now on use that.
+
+**A-26 (progress, M2-04): Verone Phone runs on the laptop.** 2026-11-30. After 14 more
+fixes (all in `phone/`, each recorded in its commit), the build boots on the build
+machine in 8 to 11 s (software graphics) and on the owner's laptop in 13 to 32 s with
+the Intel GPU (Mesa, OpenGL ES 3.2), with the host's kernel settings unchanged before and
+after every boot (`tests/m2/host-check.sh`). Test boots now run on the build machine first
+(`tests/m2/vm-boot.sh`), so a failing build is never copied to the laptop.
+
+- What the fixes were about: cgroup v2 hosts; device nodes Android needs before ueventd
+  has walked the host's `/sys`; BPF on a host kernel that already has BPF programs and
+  keeps unprivileged BPF off (netbpfload accepts both, netd gets `CAP_BPF`); memfd on
+  kernels without ashmem, also inside WebView's sandbox; the shader-cache priming crash
+  with software graphics; LineageOS's non-debuggable userdebug and adbd without a TCP
+  port; the container's strict reverse-path filter, which dropped every incoming packet;
+  secure screens (passwords) black in the window; lockdown crashing on the missing USB
+  port manager.
+- Host needs, besides `loop` and `dm_mod` (A-31): the legacy iptables tables and the
+  `xt_*` modules Android's firewall uses (`MARK` is required for incoming connections).
+  The owner's list is `/etc/modules-load.d/verone.conf`. Also: an Arch kernel update
+  removes the running kernel's modules until the next restart, so nothing new loads.
+- The owner's check (2026-11-30): setup screens, home screen and lock screen password
+  work; "it seems smooth". Not working yet: YouTube video in the browser (the web
+  renderer dies without a message; to investigate), apps built only for ARM (A-32), and
+  everything that needs Google (M3). LineageOS's browser crashes once when opening its
+  menu (its own bug).
+
+**A-26 (progress, M2-04): 64-bit-only build, agent's own test on the laptop.** 2026-11-30
+evening. The product now inherits redroid's `redroid_x86_64_only` (owner's decision): the
+32-bit side had failed twice on x86 (WebView's 32-bit renderer stopped by its own seccomp
+filter on syscall 373; `dex2oat32` hung in `futex_time32`). Results, fresh data disk:
+
+- Boots in 13 s; `zygote64`; WebView `x86_64`; the host's kernel settings unchanged.
+- Works: home screen; all 13 launcher apps open without a crash (Calculator, Contacts,
+  Clock, Files, Messaging, Settings, Camera, AudioFX, Calendar, Gallery, Jelly, Recorder,
+  Twelve); web pages render (example.com, google.com) without renderer crashes; lockdown
+  no longer crashes system_server; the lock screen password shows in the window.
+- Sound in the window works. It seemed missing because the media volume for the window's
+  output (remote submix) started at 5 of 15, which is -33 dB there; at 15 of 15 the
+  gain is 0 dB and the owner hears it well. Android keeps volume per output device, so
+  `cmd audio set-volume 3 15` while the window is connected sets the window's volume.
+  The build now starts at 12 of 15 (`ro.config.media_vol_default`). Not working yet: the clock used
+  UTC until `persist.sys.timezone` was set (Verone must pass the host's time zone);
+  the phone still lists `arm64-v8a` (native bridge from redroid's BoardConfig) without a
+  translator (A-32); no dialer without a modem (A-27).
+- Load: about 1.1 GB of memory at idle, 2.6 GB with the browser and a video page open;
+  `media.swcodec` (software H.264 for the window) is the main CPU user while the screen
+  changes (A-25, M2-08).
+- Repeated automated loads of YouTube made Google show a reCAPTCHA for the owner's
+  network. Agents must not automate page loads on Google sites; video tests are the
+  owner's, by hand.
 
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages

@@ -1,0 +1,35 @@
+From f5c1de8afb261a618a8edf9409eb01e9ef5885b3 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 15:09:46 +0530
+Subject: [PATCH] Keep the host's unprivileged_bpf_disabled instead of stopping
+
+netbpfload stops the phone (exit 23) when it cannot set
+kernel.unprivileged_bpf_disabled to 0. In Verone the phone runs on the
+host's kernel and /proc/sys is read-only, so warn and keep the host's
+value.
+---
+ bpf/loader/NetBpfLoad.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/bpf/loader/NetBpfLoad.cpp b/bpf/loader/NetBpfLoad.cpp
+index 29854a5..2bd3d4e 100644
+--- a/bpf/loader/NetBpfLoad.cpp
++++ b/bpf/loader/NetBpfLoad.cpp
+@@ -1778,8 +1778,13 @@ static int doLoad(char** argv, char * const envp[]) {
+         // but we need 0 (enabled)
+         // (this writeFile is known to fail on at least 4.19, but always defaults to 0 on
+         // pre-5.13, on 5.13+ it depends on CONFIG_BPF_UNPRIV_DEFAULT_OFF)
++        // Verone: the phone runs on the host's kernel, and this setting is host-wide;
++        // /proc/sys is read-only in the phone (system/core first_stage_init.cpp). Keep the
++        // host's value instead of stopping the phone.
+         if (!writeFile("/proc/sys/kernel/unprivileged_bpf_disabled", "0\n") &&
+-            isAtLeastKernelVersion(5, 13)) return 23;
++            isAtLeastKernelVersion(5, 13)) {
++            ALOGW("Verone: keeping the host's kernel.unprivileged_bpf_disabled");
++        }
+     }
+ 
+     if (isAtLeastU) {
+-- 
+2.56.1
+

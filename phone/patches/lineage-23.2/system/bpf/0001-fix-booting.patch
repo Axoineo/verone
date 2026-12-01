@@ -1,0 +1,29 @@
+From 0fa595bb349d15f973bf9c02e68550289c397764 Mon Sep 17 00:00:00 2001
+From: Ziyang Zhou <ziyang.zhou@outlook.com>
+Date: Sun, 29 Nov 2026 16:38:08 +0530
+Subject: [PATCH] fix booting
+
+redroid's android-16.0.0_r2 patch, ported to LineageOS 23.2 by Verone: the check moved and is no longer indented one level deeper.
+---
+ loader/Loader.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/loader/Loader.cpp b/loader/Loader.cpp
+index cde6447..1b61bc5 100644
+--- a/loader/Loader.cpp
++++ b/loader/Loader.cpp
+@@ -688,9 +688,11 @@ void vendorBpfLoader() {
+         ALOGE("If this triggers reliably, you're probably missing kernel options or patches.");
+         ALOGE("If this triggers randomly, you might be hitting some memory allocation "
+               "problems or startup script race.");
++        #if 0 // HACKED
+         ALOGE("--- DO NOT EXPECT SYSTEM TO BOOT SUCCESSFULLY ---");
+         sleep(20);
+         exit(121);
++        #endif
+     }
+ 
+     const char* args[] = {"/apex/com.android.tethering/bin/netbpfload", "done", NULL};
+-- 
+2.56.1
+

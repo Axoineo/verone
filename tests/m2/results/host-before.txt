@@ -1,0 +1,18 @@
+kernel/sysrq                     16
+kernel/modprobe                  /sbin/modprobe
+kernel/panic_on_oops             0
+kernel/hung_task_panic           0
+kernel/hung_task_timeout_secs    120
+kernel/kptr_restrict             0
+kernel/perf_event_paranoid       2
+kernel/randomize_va_space        2
+kernel/sched_schedstats          0
+vm/mmap_rnd_bits                 ?
+vm/mmap_rnd_compat_bits          ?
+vm/overcommit_memory             0
+vm/min_free_kbytes               67584
+vm/dirty_background_ratio        10
+vm/dirty_expire_centisecs        3000
+vm/swappiness                    60
+sysrq-trigger                    --w------- root:root
+sys/power/state                  freeze mem disk

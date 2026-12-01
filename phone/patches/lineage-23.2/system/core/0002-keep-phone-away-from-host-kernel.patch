@@ -1,0 +1,70 @@
+From de77bce550fba73ed0d2cbb6b6216afb7e3a13d1 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 13:03:30 +0530
+Subject: [PATCH] Keep the phone away from the host kernel
+
+The phone runs in a privileged container and Android mounts its own /proc
+and /sys. On 2026-11-30 a failed boot made init write 'e' to
+/proc/sysrq-trigger, which terminated every process on the host.
+
+In first-stage init, hide /proc/sysrq-trigger behind a dummy file and make
+/proc/sys (except the per-namespace /proc/sys/net) and /sys/power
+read-only. Init exits if this fails. mmap_rnd_bits keeps the host's value.
+---
+ init/first_stage_init.cpp | 22 ++++++++++++++++++++++
+ init/security.cpp         |  6 ++++--
+ 2 files changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
+index 96c7f1e..119db89 100644
+--- a/init/first_stage_init.cpp
++++ b/init/first_stage_init.cpp
+@@ -383,6 +383,28 @@ int FirstStageMain(int argc, char** argv) {
+     CHECKCALL(mknod("/dev/ptmx", S_IFCHR | 0666, makedev(5, 2)));
+     CHECKCALL(mknod("/dev/null", S_IFCHR | 0666, makedev(1, 3)));
+ 
++    // Verone: the phone runs in a privileged container, and Android mounts its own /proc
++    // and /sys, so without this its init could reach the host kernel: sysrq commands
++    // (terminate or crash every process on the host, remount the host's disks read-only),
++    // host-wide kernel settings and power states. Writes to these paths now land in a
++    // dummy file or fail, inside the phone only. /proc/sys/net stays writable: it belongs
++    // to the phone's own network namespace. If any step fails, init exits (code 99) and
++    // the container stops, rather than run without the protection.
++    {
++        int fd = open("/dev/.verone-sysrq", O_WRONLY | O_CREAT | O_CLOEXEC, 0200);
++        if (fd < 0) _exit(99);
++        close(fd);
++        if (mount("/dev/.verone-sysrq", "/proc/sysrq-trigger", nullptr, MS_BIND, nullptr) ||
++            mount("/proc/sys", "/proc/sys", nullptr, MS_BIND, nullptr) ||
++            mount(nullptr, "/proc/sys", nullptr, MS_BIND | MS_REMOUNT | MS_RDONLY, nullptr) ||
++            mount("/proc/sys/net", "/proc/sys/net", nullptr, MS_BIND, nullptr) ||
++            mount(nullptr, "/proc/sys/net", nullptr, MS_BIND | MS_REMOUNT, nullptr) ||
++            mount("/sys/power", "/sys/power", nullptr, MS_BIND, nullptr) ||
++            mount(nullptr, "/sys/power", nullptr, MS_BIND | MS_REMOUNT | MS_RDONLY, nullptr)) {
++            _exit(99);
++        }
++    }
++
+     // These below mounts are done in first stage init so that first stage mount can mount
+     // subdirectories of /mnt/{vendor,product}/.  Other mounts, not required by first stage mount,
+     // should be done in rc files.
+diff --git a/init/security.cpp b/init/security.cpp
+index 7115fbb..1baacc4 100644
+--- a/init/security.cpp
++++ b/init/security.cpp
+@@ -51,8 +51,10 @@ static bool SetHighestAvailableOptionValue(const std::string& path, int min, int
+         std::string str_val = std::to_string(current);
+         std::ofstream of(path, std::fstream::out);
+         if (!of) {
+-            LOG(ERROR) << "Cannot open for writing: " << path;
+-            return false;
++            // Verone: /proc/sys is read-only in the phone (first_stage_init.cpp); this
++            // setting belongs to the host kernel, so keep the host's value.
++            LOG(WARNING) << "Cannot open for writing, keeping the host's value: " << path;
++            return true;
+         }
+         of << str_val << std::endl;
+         of.close();
+-- 
+2.56.1
+

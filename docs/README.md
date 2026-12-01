@@ -15,7 +15,8 @@ work from it.
 | [assumptions.md](assumptions.md) | What the design depends on, what has been tested, known risks. | Live register |
 | [phases/phase-0.md](phases/phase-0.md) | Step-by-step proof tests for Phase 0. | Ready for owner review |
 | [phases/phase-1.md](phases/phase-1.md) | Executable task plan for Phase 1: 18 tasks with acceptance tests. | Built 2026-11-15 |
-| [m2-build-server.md](m2-build-server.md) | Options and costs for the rented build server that M2 needs. | Proposed; awaiting the owner |
+| [m2-build-server.md](m2-build-server.md) | Options and costs for the rented build server that M2 needs. | Decided 2026-11-29: Google Cloud free trial |
+| [phases/m2.md](phases/m2.md) | Task plan for milestone M2: the first Verone Phone build. | Started 2026-11-29 |
 | [phases/m1.md](phases/m1.md) | Task plan for milestone M1: phone identity and lag, measured on the laptop. | Done 2026-11-27 |
 | [user-guide/cli.md](user-guide/cli.md) | Every command, option, exit code and known limit of version 0.1. | Current |
 | [benchmark.md](benchmark.md) | How close Verone and other virtual Android systems are to a real phone, and how that is measured. | Accepted (D-016); paused by the owner 2026-11-22 |
@@ -33,7 +34,7 @@ work from it.
 ## Rules for agents
 
 1. Read `vision-and-scope.md` and `decisions.md` before any task.
-2. Work only from the current milestone's task file (`phases/m1.md` since 2026-11-25). Do not start work from a later milestone.
+2. Work only from the current milestone's task file (`phases/m2.md` since 2026-11-29). Do not start work from a later milestone.
 3. A task is finished when its acceptance test passes, and not before. Record what was run and what happened.
 4. Never depend on an assumption marked "untested" in `assumptions.md`. Test it first and record the result.
 5. If a task conflicts with a decision or the scope, stop and ask the owner. Do not work around it.

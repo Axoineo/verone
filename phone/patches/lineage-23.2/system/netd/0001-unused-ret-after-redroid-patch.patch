@@ -1,0 +1,39 @@
+        }
+
+        if (int ret = addForwardChainStats(statsList, statsString, parsedIptablesOutput)) {
+            (void)ret;  // redroid leaves the error unreported; keep newer clang quiet
+#if 0
+            return statusFromErrno(-ret, StringPrintf("failed to parse %s tether stats:\n%s",
+                                                      target == V4 ? "IPv4": "IPv6",
+                                                      parsedIptablesOutput.c_str()));
+#endif
+        }
+From ac6d11ee0f10f1f9c3efa2a78a841aff0247d7b5 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 30 Nov 2026 04:13:03 +0000
+Subject: [PATCH] Keep redroid's tether stats change building with newer clang
+
+redroid's "fix booting" patch switches off the error return in
+getTetherStats() but leaves ret unused, which LineageOS 23.2's clang
+rejects (-Werror,-Wunused-but-set-variable).
+
+Change-Id: I458a31aee3941e1bce19bb57d9eb57aae93b4cfa
+---
+ server/TetherController.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/server/TetherController.cpp b/server/TetherController.cpp
+index a582cd8..4b1fc88 100644
+--- a/server/TetherController.cpp
++++ b/server/TetherController.cpp
+@@ -913,6 +913,7 @@ StatusOr<TetherController::TetherStatsList> TetherController::getTetherStats() {
+         }
+ 
+         if (int ret = addForwardChainStats(statsList, statsString, parsedIptablesOutput)) {
++            (void)ret;  // redroid leaves the error unreported; keep newer clang quiet
+ #if 0
+             return statusFromErrno(-ret, StringPrintf("failed to parse %s tether stats:\n%s",
+                                                       target == V4 ? "IPv4": "IPv6",
+-- 
+2.43.0
+

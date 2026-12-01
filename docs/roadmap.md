@@ -2,7 +2,8 @@
 
 Status: **in use**. Rewritten on 2026-11-25 after the owner accepted the
 [phone-first plan](phone-first-plan.md) (decisions D-018 to D-022). Phase 0 is done,
-Phase 1 is built and released as 0.1.0, and milestone M1 is done (2026-11-27).
+Phase 1 is built and released as 0.1.0, milestone M1 is done (2026-11-27), and M2 has
+started (2026-11-29).
 
 ## How to work from this roadmap
 
@@ -25,7 +26,7 @@ Phase 1 is built and released as 0.1.0, and milestone M1 is done (2026-11-27).
 | 0 | Proof | Every blocking assumption tested. | done |
 | 1 | Core and command line | `verone` creates, starts, stops, resets and lists phones. | built, released as 0.1.0 |
 | M1 | Two answers on the laptop | The screen size decides phone or tablet; the lag came from a 30 Hz screen and software video compression. | done 2026-11-27 |
-| **M2** | Verone Phone, first build | Our own LineageOS phone system boots in Verone. Needs a rented build server. | **next** (needs the build server budget) |
+| **M2** | Verone Phone, first build | Our own LineageOS phone system boots in Verone, on Android 17 at the end. Built on the owner's Google Cloud trial. | **started** 2026-11-29 |
 | M3 | Google on Verone Phone | Google sign-in; the Play Store offers phone apps. | |
 | M4 | The app, version 0.2 | A non-technical user installs one package and reaches a phone with Google, without a terminal. | |
 | M5 | Bridge to the computer | Clipboard, files, notifications, links, camera, microphone, location, each behind a permission. | |

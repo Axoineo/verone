@@ -1,0 +1,27 @@
+From 82c42e6c5c6e5b9b0bd67355decc80d9f4023e39 Mon Sep 17 00:00:00 2001
+From: Ziyang Zhou <ziyang.zhou@outlook.com>
+Date: Sun, 29 Nov 2026 16:37:57 +0530
+Subject: [PATCH 2/2] ignore nativeSynchronizeKernelRCU error
+
+redroid's android-16.0.0_r2 patch, ported to LineageOS 23.2 by Verone: the function moved to com_android_net_module_util_Bpf.cpp and returns -errno instead of throwing.
+---
+ .../native/bpfmapjni/com_android_net_module_util_Bpf.cpp       | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp b/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
+index 055caa2..b186543 100644
+--- a/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
++++ b/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
+@@ -139,7 +139,8 @@ static jboolean com_android_net_module_util_BpfMap_nativeFindMapEntry(JNIEnv *en
+ static jint com_android_net_module_util_BpfMap_nativeSynchronizeKernelRCU(JNIEnv *env,
+                                                                           jclass clazz) {
+     const int pfSocket = socket(AF_KEY, SOCK_RAW | SOCK_CLOEXEC, PF_KEY_V2);
+-    if (pfSocket < 0) return -errno;
++    // HACKED: AF_KEY sockets are not available in a container; ignore the error.
++    if (pfSocket < 0) return 0;
+     // On Linux close() will always close the fd, any error it returns is a previous pending error.
+     if (close(pfSocket)) return -errno;  // in practice cannot fail
+     return 0;
+-- 
+2.56.1
+
