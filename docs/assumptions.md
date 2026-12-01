@@ -696,6 +696,14 @@ only registered keys). It boots in 11 to 19 s **without `qemu=1`**, with
 eleven GmsCore 26.45.31 files from M3-02 installed before first use, the GSF 14 detour is
 not needed (`tests/m3/release-google-phone.sh`).
 
+Observation (2026-12-01): after the release phone was switched off from its power menu
+(`shutdown,userrequested`, ending cleanly through Verone's shutdown path, exit 130), **no
+loop device on the laptop was attached any more**, including the idle ones that backed
+the other (stopped) test phones' data disks; the disk image files were intact. Likely
+cause to verify: Android's `apexd` in a starting phone frees loop devices it sees as
+unused, and loop devices are shared with the host. A host-reaching effect for M2-09; until
+then Verone must attach a phone's data disk at every start (M2-07).
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
