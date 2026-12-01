@@ -56,3 +56,9 @@ PRODUCT_VENDOR_PROPERTIES += \
 # (frameworks/base 0002, M3-05).
 PRODUCT_VENDOR_PROPERTIES += \
     ro.verone.no_trade_in_mode=true
+
+# Release builds switch adb off by default; Verone's window needs it. It stays protected:
+# ro.adb.secure=1 (only computers whose key Verone registers) and reachable only from the
+# user's computer over the container network. AdbService turns adb_enabled on from this.
+PRODUCT_VENDOR_PROPERTIES += \
+    persist.sys.usb.config=adb
