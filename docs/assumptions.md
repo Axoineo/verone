@@ -704,6 +704,18 @@ cause to verify: Android's `apexd` in a starting phone frees loop devices it see
 unused, and loop devices are shared with the host. A host-reaching effect for M2-09; until
 then Verone must attach a phone's data disk at every start (M2-07).
 
+**A-28 (M3-05 result): Play Integrity fails on the release build too.** 2026-12-01, owner's
+laptop, release build with Google signed in. Play Integrity API Checker: basic, device and
+strong integrity all **not met** (the test build earlier: `NO_INTEGRITY`). So the build
+type, keys and `qemu=1` were not the deciding factors. What remains cannot honestly
+change: no hardware-backed keystore (software KeyMint in a container), SELinux disabled
+(the host kernel does not run Android's policy), and a device model Google does not
+know. Passing would need a faked identity, which D-005 forbids. Consequence for users:
+apps that require Play Integrity (Google Pay, many banking apps, some games, ChatGPT's
+app login) do not work on Verone; their websites do. ChatGPT's Google login had worked
+in an earlier test while GmsCore was still the 2022 version, which probably did not
+offer the check at all. The release build stays: it is what users must get anyway.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
