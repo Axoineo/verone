@@ -751,6 +751,22 @@ read before use) in a throwaway Alpine container; `libndk_translation.so` SHA-25
 redroid's `libnb.so` without a translator). zygote64 starts with
 `-XX:NativeBridge=libndk_translation.so`; only arm64 apps are possible (64-bit-only phone).
 
+**A-32 (M3-03, open): the translator crashes on Verone Phone, works on redroid 15.**
+2026-12-01. On the owner's laptop every ARM-only app (the owner's Flutter app, Free
+Fire) crashes about a second after start: SIGSEGV reading `0x2fa1`, in translated code
+(`/memfd:exec`), right after `berberis: Initialized Berberis (aarch64)`. The same happens
+with the translator from Google's Android 16 image (`x86_64-36-ext19_r01.zip`, SHA-1
+`68739f41…776f` as listed by Google; `libndk_translation.so` `fbadc774…9776d`, 5,403,704
+bytes, not in the community catalog), so it is not a version mismatch. On the build
+machine (`tests/m3/arm-compare-redroid15.sh`) redroid's own Android 15 with the ext15
+translator **runs the owner's Flutter app to its sign-in screen**; Verone Phone 16 on
+the same machine crashes the same way with or without `qemu=1`
+(`tests/m3/arm-compare-verone.sh`). The tombstone shows the guest `linker64` running and
+the text "linker … config" next to the guest state, with `0x2fa1` stored where a pointer
+is expected: the ARM linker reads something at start that differs on Verone Phone.
+Next: compare what the guest linker reads on both (system properties such as the VNDK
+and linker-namespace ones, `/linkerconfig`, `ld.config.arm64.txt`, the file layout).
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
