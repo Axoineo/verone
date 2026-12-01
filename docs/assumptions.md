@@ -716,6 +716,19 @@ app login) do not work on Verone; their websites do. ChatGPT's Google login had 
 in an earlier test while GmsCore was still the 2022 version, which probably did not
 offer the check at all. The release build stays: it is what users must get anyway.
 
+**A-25/M2-08 (open, 2026-12-01): video in apps broke with the 64-bit-only switch.** In the
+YouTube app on the release build, videos show green horizontal stripes over a smeared
+picture (GPU host mode, `ro.hardware.gralloc=gbm`, minigbm) or stay black (guest mode,
+`gralloc.redroid`, which logs `C2AllocatorGralloc: lockYCbCr (err=-38)`: YUV locking
+not implemented). Cause: `redroid_x86_64_only` sets `REDROID_DISABLE_OMX := true` and
+`ro.boot.use_redroid_c2=1`, so decoding moves from OMX (with redroid's SoftwareRenderer
+workaround, which worked on the 32+64-bit build) to Codec2 (`c2.android.*`) writing YUV
+into gralloc buffers. In host mode the decoder and Mesa likely disagree on the YUV
+layout (stride or plane offsets). Options: fix the Codec2 path with minigbm (the right
+long-term fix, with hardware decoding later, M2-08), or bring OMX back in the 64-bit
+build. Also seen: `gpu_config.sh` sets `ro.boot.redroid_fps 30` in host mode (ignored
+when Verone passes 60).
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
