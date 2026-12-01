@@ -15,7 +15,7 @@
 set -euo pipefail
 ZIP="${1:?SDK_ZIP}"; BASE="${2:-verone-phone:16-user-gapps}"
 SHA1="47bd387a6865762f7ae051365a70a3dc1eea2fdb"     # Google's index, 1,766,710,562 bytes
-NDK_PREFIX="fa529513"                              # libndk_translation.so, works (tool's catalog)
+NDK_SHA256="504b0c8a763f450522f07a1c180116cd500bf46fe59c8785c18349399a264a5d"  # libndk_translation.so, catalog id ndk-api35-fa529513 (MD5 prefix): works
 HELPER="alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 W="$HOME/verone-m3/arm-layer"; TAG="verone-phone:16-user-gapps-arm"
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -31,7 +31,7 @@ docker run --rm -v "$(realpath "$ZIP"):/in/sdk.zip:ro" -v "$W/out:/out" -v "$W/t
 lib="$W/out/system/lib64/libndk_translation.so"
 sum=$(sha256sum "$lib" | cut -d' ' -f1); size=$(stat -c %s "$lib")
 echo "libndk_translation.so: $sum ($size bytes)"
-case "$sum" in "$NDK_PREFIX"*) ;; *) echo "not the known working build"; exit 1;; esac
+[ "$sum" = "$NDK_SHA256" ] || { echo "not the known working build"; exit 1; }
 [ "$size" = 3893208 ] || { echo "unexpected size"; exit 1; }
 echo "$(jq '.archivos | length' "$W/out/package.json") files extracted"
 
