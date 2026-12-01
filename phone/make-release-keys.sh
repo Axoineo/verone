@@ -12,14 +12,17 @@ set -euo pipefail
 TREE="$HOME/lineage"
 KEYS="$TREE/vendor/lineage-priv/keys"
 SUBJECT='/C=IN/O=Verone/OU=Verone Phone/CN=Verone release'
-# Android 16's certificate names (build/make/target/product/security), with
-# "releasekey" in place of "testkey"; cts_uicc_2021 is for CTS only.
-NAMES="releasekey platform shared media networkstack sdk_sandbox bluetooth nfc"
+# Android 16's certificate names (build/make/target/product/security) plus the ones
+# LineageOS's signing setup expects (sepolicy's keys.conf needs testkey; testcert,
+# cyngn-app and verity are in LineageOS's list). All are new Verone keys; none is AOSP's
+# public test key. cts_uicc_2021 is for CTS only.
+NAMES="releasekey platform shared media networkstack sdk_sandbox bluetooth nfc testkey testcert cyngn-app verity"
 
-[ -e "$KEYS/releasekey.pk8" ] && { echo "keys already exist in $KEYS; not overwriting"; exit 1; }
 mkdir -p "$KEYS" && chmod 700 "$TREE/vendor/lineage-priv" "$KEYS"
 cd "$KEYS"
 for n in $NAMES; do
+  # Existing keys are never replaced: phones signed with them must keep accepting updates.
+  [ -e "$n.pk8" ] && continue
   # make_key asks for a password once; an empty one keeps builds unattended.
   echo "" | "$TREE/development/tools/make_key" "$n" "$SUBJECT" >/dev/null 2>&1 || true
   [ -s "$n.pk8" ] && [ -s "$n.x509.pem" ] || { echo "failed to create $n"; exit 1; }
