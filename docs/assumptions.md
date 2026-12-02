@@ -740,6 +740,47 @@ now applies it in every build (idempotent, refuses any other file). Not fixed: t
 picture with software drawing (`gralloc.redroid` has no `lock_ycbcr`); Verone uses the
 GPU path.
 
+**A-32 (M3-03, progress): ARM translation installed.** 2026-12-01, owner's laptop.
+`x86_64-35-ext15_r01.zip` from dl.google.com, SHA-1 `47bd387a…2fdb` as listed in
+Google's own `sys-img2-*.xml`; the 82 translator files extracted with
+fogelmanjg/redroid-ndk-translation's `extract.py` (kept as `tests/m3/vendor/ndk-extract.py`,
+read before use) in a throwaway Alpine container; `libndk_translation.so` SHA-256
+`504b0c8a…264a5d`, 3,893,208 bytes, the build that tool's catalog lists as working
+(id `ndk-api35-fa529513`, MD5 prefix). Layer: `tests/m3/arm-layer.sh`, with
+`ro.dalvik.vm.native.bridge=libndk_translation.so` in `/vendor/build.prop` (the build had
+redroid's `libnb.so` without a translator). zygote64 starts with
+`-XX:NativeBridge=libndk_translation.so`; only arm64 apps are possible (64-bit-only phone).
+
+**A-32 (M3-03, open): the translator crashes on Verone Phone, works on redroid 15.**
+2026-12-01. On the owner's laptop every ARM-only app (the owner's Flutter app, Free
+Fire) crashes about a second after start: SIGSEGV reading `0x2fa1`, in translated code
+(`/memfd:exec`), right after `berberis: Initialized Berberis (aarch64)`. The same happens
+with the translator from Google's Android 16 image (`x86_64-36-ext19_r01.zip`, SHA-1
+`68739f41…776f` as listed by Google; `libndk_translation.so` `fbadc774…9776d`, 5,403,704
+bytes, not in the community catalog), so it is not a version mismatch. On the build
+machine (`tests/m3/arm-compare-redroid15.sh`) redroid's own Android 15 with the ext15
+translator **runs the owner's Flutter app to its sign-in screen**; Verone Phone 16 on
+the same machine crashes the same way with or without `qemu=1`
+(`tests/m3/arm-compare-verone.sh`). The tombstone shows the guest `linker64` running and
+the text "linker … config" next to the guest state, with `0x2fa1` stored where a pointer
+is expected: the ARM linker reads something at start that differs on Verone Phone.
+
+**Cause (found 2026-12-01, build machine).** The guest linker's symbols name the crashing
+function: `bionic_trace_begin` (for the `ScopedTrace("linker config …")` in
+`Config::read_binary_config`), reading byte `0x2fa1` of a `bionic_tls` pointer that is
+null. In the native-bridge build of the guest linker, `__libc_init_main_thread_early`
+takes the **host's** `pthread_internal_t` (`__native_bridge_get_host_pthread`) and
+`__libc_init_main_thread_late` copies `bionic_tls` from offset `0x2f8` of it. LineageOS
+23.2 is Android 16 QPR2, whose bionic adds `uintptr_t stack_bottom` after `stack_top`
+(present in AOSP `android16-qpr2-release`, absent in `android16-release` and
+`android16-qpr1-release`), so on Verone Phone `bionic_tls` is at `0x300` (DWARF of the
+build's `libc.so`; `__errno` adds `0x308` on Verone, `0x300` on redroid 15). The guest
+reads `dlerror_buffer`'s last bytes (zero) instead. Both translators tried (ext15 and
+36-ext19) expect `0x2f8`; a debug (userdebug) Verone build crashes the same way, so build
+type is not involved. Fix options: the translator from Google's Android 16 QPR2 image
+(`x86_64-36.1_r04.zip`, built from the same bionic), or moving `stack_bottom` to the end
+of `pthread_internal_t` in Verone's bionic.
+
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
 (`DM_DEV_CREATE failed ... Bad file descriptor` and `Could not create loop device ...
