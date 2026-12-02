@@ -4,30 +4,37 @@
 #   tests/m3/arm-layer.sh SDK_ZIP [BASE_IMAGE]
 #
 # 1. Checks Google's emulator image against the SHA-1 Google publishes in its repository
-#    index (sys-img2-*.xml) for x86_64-35-ext15_r01.zip.
+#    index (sys-img2-*.xml). Default: x86_64-36.1_r04.zip (Google APIs, Android 16 QPR2),
+#    the only translator that matches Verone Phone's bionic (A-32: the Android 15 and 16.0
+#    ones read the thread record at the old offset and crash).
 # 2. Extracts the translator (82 files of Google's ndk_translation) in a throwaway Alpine
-#    container with fogelmanjg/redroid-ndk-translation's tools/extract.py (Apache-2.0),
-#    which reads only that file. Alpine installs erofs-utils, unzip and python3.
-# 3. Checks libndk_translation.so against the build that tool lists as working.
+#    container with fogelmanjg/redroid-ndk-translation's tools/extract.py (Apache-2.0,
+#    unchanged) and Verone's file list for the 36.1 image (ndk-extract-qpr2.py); they read
+#    only that file. Alpine installs erofs-utils, e2fsprogs-extra (debugfs: the 36.1 image's
+#    system partition is ext4), unzip and python3.
+# 3. Checks libndk_translation.so against the build tested on Verone Phone.
 # 4. Builds verone-phone:16-user-gapps-arm: BASE_IMAGE plus the files and the native
 #    bridge settings in /vendor/build.prop.
 # Nothing leaves the laptop; the image itself is deleted by the caller afterwards.
 set -euo pipefail
 ZIP="${1:?SDK_ZIP}"; BASE="${2:-verone-phone:16-user-gapps}"
-SHA1="${SHA1:-47bd387a6865762f7ae051365a70a3dc1eea2fdb}"     # Google's index (default: x86_64-35-ext15_r01.zip)
-NDK_SHA256="${NDK_SHA256-504b0c8a763f450522f07a1c180116cd500bf46fe59c8785c18349399a264a5d}"  # libndk_translation.so, catalog id ndk-api35-fa529513 (MD5 prefix): works
+SHA1="${SHA1:-15261872d5f0ae4b5728faefd0380d51b61a5b23}"     # Google's index: x86_64-36.1_r04.zip (google_apis)
+NDK_SHA256="${NDK_SHA256-}"  # libndk_translation.so of that image (set once tested on Verone Phone)
 HELPER="alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 W="$HOME/verone-m3/arm-layer"; TAG="verone-phone:16-user-gapps-arm"
 here="$(cd "$(dirname "$0")" && pwd)"
 
 echo "checking the image against Google's checksum ..."
 [ "$(sha1sum "$ZIP" | cut -d' ' -f1)" = "$SHA1" ] || { echo "SHA-1 mismatch"; exit 1; }
+# A failed extraction leaves files owned by the container's root: hand them back first.
+[ -d "$W" ] && docker run --rm -v "$W:/w" "$HELPER" chown -R "$(id -u):$(id -g)" /w
 rm -rf "$W" && mkdir -p "$W/out" "$W/tool"
 # The script the owner's agent read on 2026-12-01 is kept in the repository (tests/m3/vendor/).
 cp "$here/vendor/ndk-extract.py" "$W/tool/extract.py"
+cp "$here/ndk-extract-qpr2.py" "$W/tool/qpr2.py"
 docker run --rm -v "$(realpath "$ZIP"):/in/sdk.zip:ro" -v "$W/out:/out" -v "$W/tool:/tool:ro" \
   -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "$HELPER" \
-  sh -c 'apk add --no-cache -q erofs-utils unzip python3 && python3 -I /tool/extract.py'
+  sh -c 'apk add --no-cache -q erofs-utils e2fsprogs-extra unzip python3 && python3 -I /tool/qpr2.py'
 lib="$W/out/system/lib64/libndk_translation.so"
 sum=$(sha256sum "$lib" | cut -d' ' -f1); size=$(stat -c %s "$lib")
 echo "libndk_translation.so: $sum ($size bytes)"
