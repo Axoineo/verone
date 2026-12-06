@@ -80,5 +80,5 @@ reuse parts the roadmap already builds.
 Recorded so they are not proposed again without new information.
 
 - **Phone calls and SMS on a real number.** A virtual phone has no SIM or radio. Internet calling and messaging apps work; carrier services do not.
-- **Apps that require certified hardware** (many banking and payment apps). See non-goals in `vision-and-scope.md`.
+- **Apps that require certified hardware** (many banking and payment apps). See non-goals in `vision-and-scope.md`. The only honest route to "certified" is Google's own certification, which Google gives to manufacturers that license its apps and pass its compatibility tests; worth asking Google only once Verone is an organisation with a release to certify.
 - **Public hosting for strangers.** Decision D-003.

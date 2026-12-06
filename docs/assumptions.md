@@ -16,7 +16,7 @@ the design is changed.
 | A-02 | The container gets working internet through the runtime's normal network. | Phase 1 | yes | **pass** 2026-11-14 |
 | A-03 | Data survives stop and start. A restart requested inside Android comes back automatically with a restart policy. | Phase 1 | yes | **pass** 2026-11-14 |
 | A-04 | Google apps can be added to a prebuilt image entirely on the user's machine, and the Play Store opens. | M3 | no | **pass** 2026-11-15 |
-| A-05 | Google sign-in works after the user registers the device on Google's uncertified-device page. | M3 | no | **partial** 2026-11-23 (worked on Waydroid's LineageOS image; not yet on Verone) |
+| A-05 | Google sign-in works after the user registers the device on Google's uncertified-device page. | M3 | no | **pass** 2026-12-06 (Verone Phone release build; each new phone's Google ID must be registered) |
 | A-06 | Google sends "Yes, it's me" sign-in prompts to a signed-in Verone. Informational: see D-006. | none | no | untested |
 | A-07 | An app that ships only ARM code installs and runs on an x86-64 host using the translation layer already in the image. | M3 | no | **pass** 2026-11-15 |
 | A-08 | GPU-accelerated rendering (`host` mode) works on Intel graphics. Behaviour on NVIDIA and AMD is recorded. | M4 | no | **pass** 2026-11-15 (Intel); NVIDIA proprietary fails; AMD untested |
@@ -335,9 +335,25 @@ apps, and installed apps from it (Telegram, YouTube, VLC and ChatGPT were on the
 screen). Whether Google's uncertified-device registration page was needed was not
 recorded. Not yet tested on a Verone phone.
 
+**A-05 pass.** 2026-12-06, owner's laptop, Verone Phone release build (LineageOS 23.2,
+Google Play services 26.45.31), owner's data. The release phone started on a fresh data disk
+(M3-05), so it had a new Google Services Framework ID that was not registered (the one the
+owner registered earlier belonged to the test phone). Google then showed "This device isn't
+Play Protect certified" and Play services refused apps: `SERVICE_INVALID` in Free Fire
+(stuck at loading) and a Play services crash ("GoogleAuth.API is not available on this
+device"). The ID is in Play services' own store
+(`/data/data/com.google.android.gms/databases/gservices.db`, table `main`, name
+`android_id`; GSF's database has moved there, the old path is empty). After the owner
+registered it at <https://www.google.com/android/uncertified/> and the phone restarted:
+no notice, no `SERVICE_INVALID`, no crash. Registration does not change Play Integrity
+(still no verdict; see non-goals). The ID is a device identifier: it stays out of the
+repository.
+
 **A-19 pass.** 2026-11-22 and 2026-11-23, owner's laptop (KDE Plasma on Wayland, kernel
 7.3.4-arch1-2). Waydroid 1.6.3 from Arch's `extra` repository, with lxc 7.0.0, dnsmasq
-2.93, libgbinder 1.1.55 and python-gbinder 1.3.1 (1.9 MiB in total).
+2.93, libgbinder 1.1.55 and python-gbinder 1.3.1 (1.9 MiB in total). Removed from the owner's
+laptop on 2026-12-06 at the owner's request (Verone Phone does not use it): about 5.4 GB
+of images, trial data and packages. It is reinstalled only if the benchmark runs it.
 
 - Image: LineageOS 20.0 (Android 13) with Google apps,
   `lineage-20.0-20260927-GAPPS-waydroid_x86_64-system.zip` (1136 MiB) and
