@@ -811,6 +811,20 @@ container would reach the host kernel) is left out, as before. On the owner's ph
 Flutter engine threads (`1.io`, `1.raster`, `dart:io`) alive after 30 s and no crash;
 Free Fire starts and stays in front. Not measured yet: speed against an x86-64 app.
 
+**Free Fire India stops at its first loading screen (2026-12-06): Play Integrity.** Free Fire
+India 1.134.1 (Play Store install, ARM-only, Unity) runs through the translator: graphics
+start, its startup code logs, the loading screen draws ("LOADING...", empty bar), and it uses
+little CPU. About 30 s after start it makes a classic Play Integrity request with its cloud
+project; the Play Store answers `requestIntegrityToken() failed for com.garena.game.ffi`
+(`IntegrityException`, no reason in the log even with `log.tag.Finsky VERBOSE`), the same
+whether the Play Store was cold-started or already running. After that the game opens no
+connection to Garena (only two HTTPS connections, to what look like Facebook's and VK's
+login services) and waits forever. Control on the same phone a minute later: the "Play
+Integrity API Checker" app's classic request **finishes** (token issued; basic, device and
+strong integrity all fail, as expected). So the phone's Play Integrity path works; Google
+refuses this game's request, and the game does not continue without it. This is the
+certified-device limit in the non-goals: not fixable without faking the device's identity.
+
 **Memory on an 8 GB computer (2026-12-02).** With VS Code and Chrome open, the laptop's swap
 filled; the phone's `lmkd` then closed the foreground app eight times in a row (`device is
 low on swap (232kB < 399920kB) and thrashing (290%)`), also the home screen, and the
