@@ -43,7 +43,7 @@ the design is changed.
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 | yes | untested |
 | A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). On 2026-11-25 none was published for Android 16 or 17. | M3 | yes | untested |
 | A-31 | Android 15 and newer boot in the container engine only when the host's kernel has loop devices and device-mapper available (modules `loop` and `dm_mod`). Verone's host check and first run must load them. | M2 | yes | **pass** 2026-11-27 (fails without, boots with) |
-| A-32 | ARM-only apps can run on Verone Phone through a translation layer that Verone may legally fetch on the user's computer after consent (D-008), with acceptable speed. Candidates: Google's `libndk_translation`, Intel's `libhoudini`; neither is open source. | M3 | yes | untested |
+| A-32 | ARM-only apps can run on Verone Phone through a translation layer that Verone may legally fetch on the user's computer after consent (D-008), with acceptable speed. Candidates: Google's `libndk_translation`, Intel's `libhoudini`; neither is open source. | M3 | yes | **partial** 2026-12-06 (ARM-only apps start with the Android 16 QPR2 translator; speed not measured yet) |
 
 ## Evidence
 
@@ -780,6 +780,28 @@ reads `dlerror_buffer`'s last bytes (zero) instead. Both translators tried (ext1
 type is not involved. Fix options: the translator from Google's Android 16 QPR2 image
 (`x86_64-36.1_r04.zip`, built from the same bionic), or moving `stack_bottom` to the end
 of `pthread_internal_t` in Verone's bionic.
+
+**A-32 (M3-03, progress): ARM-only apps start with the QPR2 translator.** 2026-12-02 to
+2026-12-06, owner's laptop. `x86_64-36.1_r04.zip` (Google APIs, Android 16 QPR2) from
+dl.google.com, 1,960,532,087 bytes, SHA-1 `15261872…5b23` as listed in Google's
+`sys-img/google_apis/sys-img2-4.xml`. Its system partition is ext4 (debugfs from Alpine's
+`e2fsprogs-extra`), it has no `cpuinfo.arm64.txt` and it adds a proxy for `libm`; Verone's
+list for it is `tests/m3/ndk-extract-qpr2.py`, run with the vendored extractor unchanged
+(82 files). `libndk_translation.so` SHA-256 `af88b2c1…e0d5`, 5,991,312 bytes; its guest
+linker reads `bionic_tls` at `0x300`, as Verone's bionic stores it. The image's
+`ndk_translation.rc` (registers ARM programs with binfmt_misc, which from a privileged
+container would reach the host kernel) is left out, as before. On the owner's phone
+(release build, owner's data): the owner's Flutter app starts and stays running, with its
+Flutter engine threads (`1.io`, `1.raster`, `dart:io`) alive after 30 s and no crash;
+Free Fire starts and stays in front. Not measured yet: speed against an x86-64 app.
+
+**Memory on an 8 GB computer (2026-12-02).** With VS Code and Chrome open, the laptop's swap
+filled; the phone's `lmkd` then closed the foreground app eight times in a row (`device is
+low on swap (232kB < 399920kB) and thrashing (290%)`), also the home screen, and the
+phone's `system_server` restarted (back to the lock screen). `lmkd` counts the computer's
+swap as the phone's (`SwapTotal` 3,999,228 kB is the laptop's). After the owner closed
+those apps and the laptop restarted (4.3 GB available, swap empty), the same apps run.
+Open: how Verone Phone should behave when the computer, not the phone, is short of memory.
 
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
