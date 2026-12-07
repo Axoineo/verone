@@ -34,8 +34,20 @@ stop and raise it with the owner.
 | D-023 | 2026-11-30 | Phones run without full host rights before anyone but the owner gets Verone. No `--privileged`: only the devices and permissions Android needs, and root inside the phone mapped to an unprivileged user on the computer where the kernel allows it. Until then, Verone Phone's own build blocks the known paths to the host (sysrq, kernel and power settings, disk shutdown) and each phone keeps its data on its own filesystem. Promotes F-33. | accepted |
 | D-024 | 2026-11-30 | Verone's first preview runs Android 16. Android 17 becomes a choice once Google's apps exist for it on x86-64 and it passes Verone's tests; the newest *tested* version stays the default (D-022). | accepted |
 | D-025 | 2026-11-30 | For the developer preview, ARM apps run through Google's `libndk_translation`, fetched from Google's own download and extracted on the user's computer after consent; Verone never hosts it, and the user guide states its licence risk. A cleaner route is reviewed before 1.0. | accepted |
+| D-026 | 2026-12-07 | Verone Phone's Android 16 image is published on its own as a developer image, Verone's first public release, right after M2-09 and before the app: on GitHub (container registry and a release download, each with its SHA-256), with the exact sources, Verone's patches and the source of every GPL or LGPL part, a run command that needs no full host rights (D-023), and no Google apps or ARM translator inside (D-008). Updates are best effort and always signed with the same release keys. Plan: M2-10. | accepted |
 
 ## Reasons
+
+**D-026.** On 2026-12-07 the owner asked whether the LineageOS Android 16 image should be
+published on its own, since not everyone has a server to build it from this repository.
+Worth it: people who run Android in Docker can use Verone Phone before Verone's app
+exists (video, sound, lock screen, release keys and the host-shutdown protection that
+redroid's own images lack), their reports and attention reach Verone early, and the
+licence check, the clean-image check and the hosting are needed for the preview anyway.
+Costs: questions and bug reports to answer, an expectation of security updates (each
+rebuild uses build-server credit), and no Google apps or ARM translator inside, which
+users add on their own computer as Verone will. Not before M2-09: D-023, and M2-09 is
+what gives the safe run command. Owner's answer: "Yes, plan it".
 
 **D-023.** On 2026-11-30 the first boots of Verone Phone on the owner's laptop stopped
 every program on it (Android's shutdown wrote to `/proc/sysrq-trigger`) and shut down

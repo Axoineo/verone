@@ -174,6 +174,10 @@ Each milestone ends with something the owner can see and judge. No time estimate
 After M4 the owner decides whether 0.2 is "the first version that satisfies us". If yes,
 the benchmark (D-016) resumes.
 
+Verone's first public release comes before M4: right after M2-09, Verone Phone's Android
+16 image is published on its own as a developer image (M2-10, D-026), for people who run
+Android in Docker.
+
 **M1 in detail**, because it decides M2:
 
 - **M1a, phone identity.** On the laptop, take the existing Android 14 image, add
