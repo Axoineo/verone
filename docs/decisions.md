@@ -35,8 +35,16 @@ stop and raise it with the owner.
 | D-024 | 2026-11-30 | Verone's first preview runs Android 16. Android 17 becomes a choice once Google's apps exist for it on x86-64 and it passes Verone's tests; the newest *tested* version stays the default (D-022). | accepted |
 | D-025 | 2026-11-30 | For the developer preview, ARM apps run through Google's `libndk_translation`, fetched from Google's own download and extracted on the user's computer after consent; Verone never hosts it, and the user guide states its licence risk. A cleaner route is reviewed before 1.0. | accepted |
 | D-026 | 2026-12-07 | Verone Phone's Android 16 image is published on its own as a developer image, Verone's first public release, right after M2-09 and before the app: on GitHub (container registry and a release download, each with its SHA-256), with the exact sources, Verone's patches and the source of every GPL or LGPL part, a run command that needs no full host rights (D-023), and no Google apps or ARM translator inside (D-008). Updates are best effort and always signed with the same release keys. Plan: M2-10. | accepted |
+| D-027 | 2026-12-08 | When the computer refuses BPF to the phone (a phone without host rights, D-023), Verone Phone runs Android's network stack without BPF: the loader records that BPF is unavailable, and the per-app network tables are kept in memory. Per-app data usage is not counted, and Data Saver, background-data limits and the VPN kill switch do not block. A root helper that loads Android's own BPF programs may be added later. | accepted |
 
 ## Reasons
+
+**D-027.** On 2026-12-08, during M2-09: without host rights the kernel refuses BPF to the
+phone (`unprivileged_bpf_disabled=2` on both test computers), and Android 16's network stack
+loads its per-app rules as BPF programs and maps (`NetBpfLoad`, `netd`, `BpfNetMaps`,
+`NetworkStatsService`, the DNS helper). The alternative, a short root helper that loads
+Android's own BPF programs for each phone, keeps every feature but needs root at each start
+and makes the standalone image (D-026) harder to run. Owner's answer: "Option 1, no BPF".
 
 **D-026.** On 2026-12-07 the owner asked whether the LineageOS Android 16 image should be
 published on its own, since not everyone has a server to build it from this repository.
