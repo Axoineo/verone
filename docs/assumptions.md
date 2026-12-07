@@ -698,6 +698,41 @@ Also seen: `ueventd` stops once with SIGABRT early in boot (no message, no tombs
 v2 controllers cannot be enabled at the container's root (`Device or resource busy`), as on
 the full-rights phone. Each build round took about 7 minutes (incremental, ccache).
 
+**A-26 (progress, M2-09): first complete boot without host rights.** 2026-12-08, build
+machine, rootless Podman, same test script (it now also records Android's log). After the
+owner chose "no BPF" (D-027):
+
+5. BPF: `packages/modules/Connectivity` 0005-0009. `NetBpfLoad` finds no BPF (a map cannot
+   be created and `/sys/fs/bpf` is not a bpffs), sets `bpf.verone_no_bpf=1` and
+   `bpf.progs_loaded=1`, and exits 0 without the `mainline_done` marker; `netd`, `BpfMap`
+   and `BpfBitmap` (tables in memory), the traffic stats reader (no data) and the DNS helper
+   (allow) all key on the missing marker. `netd`, `zygote`, audio, camera and Wi-Fi start.
+6. `ueventd` stopped four times (critical, so init restarted the phone): its uevent socket
+   asks for `SO_RCVBUFFORCE`, which needs `CAP_NET_ADMIN` on the host; `system/core/0011`
+   keeps the smaller buffer the kernel allows. The phone then stays up.
+7. `system_server` died at start: `Process.setThreadPriority(-2)` threw `SecurityException`
+   (raising a priority needs the host's `CAP_SYS_NICE`); apps that raise a thread's
+   priority would crash the same way. `frameworks/base/0003` keeps the priority and logs a
+   warning instead (only "no such thread" and "invalid value" still throw). Result:
+   **`sys.boot_completed=1` without host rights.**
+8. After boot `system_server` crashed every few seconds (176 times in 14 minutes):
+   AlarmManager could not create `CLOCK_REALTIME_ALARM`/`CLOCK_BOOTTIME_ALARM` timers
+   (`CAP_WAKE_ALARM` on the host), fell back to a handler path, and that path dereferences a
+   null `PendingIntent` (`getAlarmOperationBundle`). `frameworks/base/0004` uses the matching
+   ordinary clocks. Built and committed, **not yet tested**: its build was stopped when the
+   session ended on 2026-12-08.
+
+Also seen: the Bluetooth app (`com.android.bluetooth`) aborts and restarts (not yet looked
+at; check whether the full-rights phone does the same); `odrefresh` cannot label its staging
+folder (`Operation not permitted`), so boot classes are not precompiled.
+
+Next session: start the build machine (`gcloud`, see `m2-build-server.md`), run
+`phone/build.sh` with `VARIANT=user` (it resumes), boot with `tests/m2/rootless-boot.sh`
+and check that `system_server` stays up; then Bluetooth; then the M2-09 check from inside
+the phone (sysrq, `/proc/sys/kernel`, `/sys/power`, host disk shutdown must all fail);
+then the owner's laptop (larger `/etc/subuid` range, `/dev/dri/renderD128`,
+`/dev/dma_heap/system`, and a `nice` limit so threads can keep their priorities).
+
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
 | Part | Source | Licence that applies | What Verone may do |
