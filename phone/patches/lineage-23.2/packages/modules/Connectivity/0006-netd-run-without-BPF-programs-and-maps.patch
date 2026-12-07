@@ -1,0 +1,63 @@
+From d165b2ad2323e99ed81cb4c80af3c80673627471 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 18:54:35 +0000
+Subject: [PATCH 6/9] netd: run without BPF programs and maps
+
+Change-Id: I63c67361a8cec2fad770838ad9302f8e1be74b10
+---
+ bpf/netd/BpfHandler.cpp | 17 +++++++++++++++--
+ 1 file changed, 15 insertions(+), 2 deletions(-)
+
+diff --git a/bpf/netd/BpfHandler.cpp b/bpf/netd/BpfHandler.cpp
+index 7367ec5..6211496 100644
+--- a/bpf/netd/BpfHandler.cpp
++++ b/bpf/netd/BpfHandler.cpp
+@@ -18,6 +18,8 @@
+ 
+ #include "BpfHandler.h"
+ 
++#include <unistd.h>
++
+ #include <linux/bpf.h>
+ #include <inttypes.h>
+ 
+@@ -257,7 +259,18 @@ static inline void waitForBpf() {
+     ALOGI("BPF programs are loaded");
+ }
+ 
++// Verone (D-027): without host rights the phone has no BPF, and NetBpfLoad then leaves
++// no mainline_done marker: netd runs without its BPF programs and maps, and accepts socket
++// tags without counting them.
++static bool noBpfOnThisPhone() {
++    return access("/sys/fs/bpf/netd_shared/mainline_done", F_OK) != 0;
++}
++
+ Status BpfHandler::init(const char* cg2_path) {
++    if (noBpfOnThisPhone()) {
++        ALOGW("Verone: no BPF on this phone; netd runs without its BPF programs and maps");
++        return netdutils::status::ok;
++    }
+     // This wait is effectively a no-op on U QPR3+ devices (as netd starts
+     // *after* the synchronous 'exec_start bpfloader' which calls NetBpfLoad)
+     // but checking for U QPR3 is hard.
+@@ -345,7 +358,7 @@ bool BpfHandler::hasUpdateDeviceStatsPermission(uid_t uid) {
+ }
+ 
+ int BpfHandler::tagSocket(int sockFd, uint32_t tag, uid_t chargeUid, uid_t realUid) {
+-    if (!mCookieTagMap.isValid()) return -EPERM;
++    if (!mCookieTagMap.isValid()) return noBpfOnThisPhone() ? 0 : -EPERM;
+ 
+     if (chargeUid != realUid && !hasUpdateDeviceStatsPermission(realUid)) return -EPERM;
+ 
+@@ -454,7 +467,7 @@ int BpfHandler::untagSocket(int sockFd) {
+     uint64_t sock_cookie = getSocketCookie(sockFd);
+     if (!sock_cookie) return -errno;
+ 
+-    if (!mCookieTagMap.isValid()) return -EPERM;
++    if (!mCookieTagMap.isValid()) return noBpfOnThisPhone() ? 0 : -EPERM;
+     base::Result<void> res = mCookieTagMap.deleteValue(sock_cookie);
+     if (!res.ok()) {
+         const int err = res.error().code();
+-- 
+2.43.0
+
