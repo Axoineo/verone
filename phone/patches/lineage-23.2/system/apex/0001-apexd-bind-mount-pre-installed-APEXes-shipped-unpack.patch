@@ -1,4 +1,4 @@
-From db56f807ba1780ef04cbd64fd29c4b5b6f8ff3f7 Mon Sep 17 00:00:00 2001
+From fff1c39508005693be1f6fc71519f0e871d6ba7e Mon Sep 17 00:00:00 2001
 From: Verone <verone@localhost>
 Date: Mon, 7 Dec 2026 17:45:43 +0000
 Subject: [PATCH] apexd: bind-mount pre-installed APEXes shipped unpacked
@@ -10,7 +10,7 @@ Change-Id: I4f546f801b6589ec6c342f642d1f59f90384c5cb
  1 file changed, 78 insertions(+)
 
 diff --git a/apexd/apexd.cpp b/apexd/apexd.cpp
-index 3a877ac..56b046d 100644
+index 3a877ac..79016d3 100644
 --- a/apexd/apexd.cpp
 +++ b/apexd/apexd.cpp
 @@ -398,6 +398,42 @@ Result<DmDevice> CreateDmLinearForPayload(const ApexFile& apex) {
@@ -78,9 +78,9 @@ index 3a877ac..56b046d 100644
 +    }
 +    if (mount(nullptr, mount_point.c_str(), nullptr, remount_flags, nullptr) !=
 +        0) {
-+      auto err = ErrnoError() << "Read-only remount failed for " << full_path;
++      int err = errno;
 +      umount2(mount_point.c_str(), UMOUNT_NOFOLLOW);
-+      return err;
++      return Error(err) << "Read-only remount failed for " << full_path;
 +    }
 +    if (auto status = VerifyMountedImage(apex, mount_point); !status.ok()) {
 +      if (umount2(mount_point.c_str(), UMOUNT_NOFOLLOW) != 0) {
