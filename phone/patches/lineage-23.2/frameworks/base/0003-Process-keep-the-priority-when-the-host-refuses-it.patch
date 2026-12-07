@@ -1,0 +1,51 @@
+From 71f2d6160019d76964fe81604bdb0be03f0a23a1 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 19:31:53 +0000
+Subject: [PATCH] Process: keep the priority when the host refuses it
+
+Change-Id: Iaf4dd944b6e33eeccb66c80bd7ac4f7d574221dd
+---
+ core/java/android/os/Process.java | 6 +++++-
+ core/jni/android_util_Process.cpp | 9 +++++++++
+ 2 files changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/os/Process.java b/core/java/android/os/Process.java
+index 793b05560..bb9fc4e79 100644
+--- a/core/java/android/os/Process.java
++++ b/core/java/android/os/Process.java
+@@ -1318,7 +1318,11 @@ public class Process {
+             if (priority < -20 || priority > THREAD_PRIORITY_LOWEST) {
+                 throw new IllegalArgumentException("Priority/niceness " + priority + " is invalid");
+             }
+-            throw new SecurityException("Cannot set priority to " + priority);
++            // Verone (M2-09): without host rights (a user namespace) the kernel refuses a
++            // higher priority; keep the thread's priority instead of crashing the caller.
++            android.util.Log.w(LOG_TAG, "Cannot set priority to " + priority
++                    + "; keeping the current one");
++            return;
+         }
+     }
+ 
+diff --git a/core/jni/android_util_Process.cpp b/core/jni/android_util_Process.cpp
+index fe69dd9a2..b3875bef3 100644
+--- a/core/jni/android_util_Process.cpp
++++ b/core/jni/android_util_Process.cpp
+@@ -563,6 +563,15 @@ void android_os_Process_setThreadScheduler(JNIEnv* env, jclass clazz,
+ void android_os_Process_setThreadPriorityNative(JNIEnv* env, jobject clazz, jint pid, jint pri) {
+     int rc = androidSetThreadPriority(pid, pri);
+     if (rc != 0) {
++        // Verone (M2-09): without host rights the kernel refuses higher priorities and the
++        // cgroup moves that come with them; keep the thread as it is instead of throwing.
++        // A thread that does not exist (ESRCH) or a bad value (EINVAL) still throws.
++        const int err = errno;
++        if (err != ESRCH && err != EINVAL) {
++            ALOGW("Cannot set priority %d of %d (%s); keeping the current one", pri, pid,
++                  strerror(err));
++            return;
++        }
+         if (rc == INVALID_OPERATION) {
+             signalExceptionForPriorityError(env, errno, pid);
+         } else {
+-- 
+2.43.0
+

@@ -38,8 +38,16 @@ podman run -d --name "$NAME" --privileged "${dev_args[@]}" \
   androidboot.redroid_width=1080 androidboot.redroid_height=2400 androidboot.redroid_dpi=420 \
   androidboot.redroid_fps=60 "${gpu_args[@]}" >/dev/null || { echo "start failed"; exit 1; }
 
+# Android's own log (logcat) goes to $WORK/logcat.txt from the moment logd runs, because
+# crashes before boot completes leave no crash files behind.
+: > "$WORK/logcat.txt"
+(for _ in $(seq 1 60); do
+   podman exec "$NAME" getprop init.svc.logd 2>/dev/null | grep -q running && break; sleep 2
+ done
+ podman exec "$NAME" logcat -b all -v threadtime > "$WORK/logcat.txt" 2>&1) &
+
 SECONDS=0
-until [ "$(podman exec "$NAME" getprop sys.boot_completed 2>/dev/null)" = 1 ] || [ $SECONDS -ge 240 ] ||
+until [ "$(podman exec "$NAME" getprop sys.boot_completed 2>/dev/null)" = 1 ] || [ $SECONDS -ge "${BOOT_WAIT:-240}" ] ||
       [ "$(podman inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" != true ]; do sleep 3; done
 state=$(podman inspect -f '{{.State.Running}} exit={{.State.ExitCode}}' "$NAME" 2>/dev/null)
 echo "[$NAME] after ${SECONDS}s: running=$state boot_completed=$(podman exec "$NAME" getprop sys.boot_completed 2>/dev/null)"
@@ -49,3 +57,6 @@ grep -E "^<[0-3]>" "$WORK/kmsg.log" | sed -E 's/[0-9]{2,}/N/g' | awk '!seen[$0]+
 echo "== services that stopped"
 grep -E "init: (Service '[^']+' \(pid [0-9]+\) (received|exited)|.*reboot|Got shutdown_command)" "$WORK/kmsg.log" |
   sed -E 's/\(pid [0-9]+\)//' | awk '!seen[$0]++' | head -20 | cut -c1-200
+echo "== crashes in Android's log ($(wc -l < "$WORK/logcat.txt") lines in $WORK/logcat.txt)"
+grep -E "FATAL EXCEPTION|AndroidRuntime: (java|android|Caused by|	at )|Fatal signal|Abort message" "$WORK/logcat.txt" |
+  sed -E 's/^.{31}//' | awk '!seen[$0]++' | head -24 | cut -c1-200
