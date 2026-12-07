@@ -637,6 +637,36 @@ filter on syscall 373; `dex2oat32` hung in `futex_time32`). Results, fresh data 
   network. Agents must not automate page loads on Google sites; video tests are the
   owner's, by hand.
 
+**A-26 (progress, M2-09): what the phone takes from the host; first boot without host
+rights.** 2026-12-07, owner's laptop (kernel 7.3.6-arch1-2), release build without Google,
+fresh data disks.
+
+- Today (Docker `--privileged`): Android uses its own binder instance (binderfs), the GPU
+  render node `/dev/dri/renderD128`, `/dev/dma_heap/system` (root-only on the host,
+  `0600`), `/dev/fuse` (shared storage), `/dev/kmsg` and `/dev/device-mapper`; it mounts
+  36 system modules (APEX, ext4 payloads) through the host's loop devices (72 mounts, 128
+  loop nodes visible), plus `cgroup2`, `bpf`, `tracefs`, `debugfs`, `configfs` and
+  `pstore`. Boot 15 s; the host's settings unchanged.
+- The laptop offers: unprivileged user namespaces (on); binder and FUSE in the kernel; BPF
+  only for real root (`kernel.unprivileged_bpf_disabled=2`). Docker 29.10.1 has user
+  namespaces only daemon-wide (`userns-remap`, which changes every container on the
+  computer). Podman 6.2.1 is installed and runs containers without root (rootless,
+  `pasta` network, cgroup v2 with cpu, memory and pids delegated). The owner's account has
+  65,536 subordinate IDs (`/etc/subuid`), fewer than Android's IDs reach (isolated
+  processes use 90000-99999).
+- Experiment 1: rootless Podman, every capability inside the phone's user namespace (root
+  inside is the owner's own user outside), interface `eth0` (pasta), data in a Podman
+  volume. A plain file bound over `/dev/kmsg` keeps init's log. Init's first stage and
+  early init run; then `apexd-bootstrap` cannot open `loop-control` (no loop devices in a
+  user namespace) or `device-mapper`, activates 0 modules, and init's `reboot_on_failure`
+  restarts the phone (exit 129) after 4 s. `ueventd` also stopped with SIGABRT (reason not
+  logged).
+- Next: modules without loop devices. Plan: unpack each module's ext4 payload into a
+  folder when the image is packaged, and patch `apexd` to bind-mount those folders, as it
+  did for "flattened" modules up to Android 14; `apexd` keeps running as the service the
+  system needs. Expected after that: `ueventd`, the network's BPF programs, cgroups, the ID
+  range, `dma_heap` permissions.
+
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
 | Part | Source | Licence that applies | What Verone may do |
