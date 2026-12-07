@@ -1,0 +1,37 @@
+From d967ab3691dbb624cf632b7e70c175338699f658 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 20:06:24 +0000
+Subject: [PATCH] AlarmManager: ordinary clocks when alarm clocks are refused
+
+Change-Id: Ieed1019b4d81a524a6b367340efc336e92e56845
+---
+ ...com_android_server_alarm_AlarmManagerService.cpp | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/apex/jobscheduler/service/jni/com_android_server_alarm_AlarmManagerService.cpp b/apex/jobscheduler/service/jni/com_android_server_alarm_AlarmManagerService.cpp
+index 3247da766..a6eafc594 100644
+--- a/apex/jobscheduler/service/jni/com_android_server_alarm_AlarmManagerService.cpp
++++ b/apex/jobscheduler/service/jni/com_android_server_alarm_AlarmManagerService.cpp
+@@ -198,6 +198,19 @@ static jlong android_server_alarm_AlarmManagerService_init(JNIEnv*, jobject)
+ 
+     for (size_t i = 0; i < fds.size(); i++) {
+         fds[i] = timerfd_create(android_alarm_to_clockid[i], TFD_NONBLOCK);
++        if (fds[i] < 0 && errno == EPERM) {
++            // Verone (M2-09): wake-up alarm clocks need CAP_WAKE_ALARM on the host, which a
++            // phone in a user namespace does not have. A container never sleeps, so the
++            // matching ordinary clock fires at the same times (otherwise AlarmManager falls
++            // back to a handler path that crashes system_server).
++            const clockid_t id = android_alarm_to_clockid[i];
++            const clockid_t plain = id == CLOCK_REALTIME_ALARM ? CLOCK_REALTIME
++                                  : id == CLOCK_BOOTTIME_ALARM ? CLOCK_BOOTTIME : id;
++            if (plain != id) {
++                ALOGW("timerfd_create(%u) refused; using clock %u instead", id, plain);
++                fds[i] = timerfd_create(plain, TFD_NONBLOCK);
++            }
++        }
+         if (fds[i] < 0) {
+             log_timerfd_create_error(android_alarm_to_clockid[i]);
+             close(epollfd);
+-- 
+2.43.0
+

@@ -57,6 +57,11 @@ grep -E "^<[0-3]>" "$WORK/kmsg.log" | sed -E 's/[0-9]{2,}/N/g' | awk '!seen[$0]+
 echo "== services that stopped"
 grep -E "init: (Service '[^']+' \(pid [0-9]+\) (received|exited)|.*reboot|Got shutdown_command)" "$WORK/kmsg.log" |
   sed -E 's/\(pid [0-9]+\)//' | awk '!seen[$0]++' | head -20 | cut -c1-200
+echo "[$NAME] system_server: $(podman exec "$NAME" pidof system_server >/dev/null 2>&1 && echo running || echo 'not running'); crashes so far: $(grep -c 'FATAL EXCEPTION IN SYSTEM PROCESS' "$WORK/logcat.txt") of the system process, $(grep -c 'FATAL EXCEPTION: ' "$WORK/logcat.txt") of apps, $(grep -c 'Fatal signal' "$WORK/logcat.txt") native"
 echo "== crashes in Android's log ($(wc -l < "$WORK/logcat.txt") lines in $WORK/logcat.txt)"
 grep -E "FATAL EXCEPTION|AndroidRuntime: (java|android|Caused by|	at )|Fatal signal|Abort message" "$WORK/logcat.txt" |
   sed -E 's/^.{31}//' | awk '!seen[$0]++' | head -24 | cut -c1-200
+# Stop recording (the phone keeps running for inspection); otherwise this script would wait
+# for the phone to stop.
+podman exec "$NAME" pkill -x logcat >/dev/null 2>&1
+wait
