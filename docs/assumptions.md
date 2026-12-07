@@ -667,6 +667,37 @@ fresh data disks.
   system needs. Expected after that: `ueventd`, the network's BPF programs, cgroups, the ID
   range, `dma_heap` permissions.
 
+**A-26 (progress, M2-09): three walls down, the fourth is BPF.** 2026-12-07, build machine
+(Ubuntu 24.04, kernel 7.0.0-1018-gcp, rootless Podman 4.9.3, software drawing), release
+build, `tests/m2/rootless-boot.sh`. Each wall below was found from init's log, fixed in the
+build and tested again:
+
+1. Modules without loop devices: `system/apex/0001` makes `apexd` bind-mount
+   `<partition>/apex-unpacked/<name>` after the usual checks of the `.apex` file (verity
+   data against the bundled key, matching manifest); `phone/build.sh` unpacks the 36
+   pre-installed payloads into those folders (370 MB; the image grows from 1.3 to 1.5 GB).
+   `apexd-bootstrap` now activates its packages and exits 0.
+2. `init` aborted because it could not even read `/proc/sys/vm/mmap_rnd_bits` (root-only on
+   the host): `system/core/0008` keeps the host's value, as `0002` already did for writes.
+3. Binder: init's `mount binder binder /dev/binderfs stats=global` failed with EPERM, because
+   `stats=global` needs root on the host; without it binderfs mounts in the user namespace
+   (`system/core/0009`). Services also died when init could not raise their priority or
+   resource limits (`setpriority`, `setrlimit` need host rights): `system/core/0010` caps
+   limits at what the phone has and keeps the default priority. Now binder, `vold`, the key
+   store, `aconfigd` and the data setup work.
+4. Network rules: `NetBpfLoad` cannot create `/sys/fs/bpf/...` or BPF maps and programs
+   (the host allows BPF only to real root, `unprivileged_bpf_disabled=2`), and its service
+   restarts the phone on failure. Android 16's network stack needs BPF in about 7 Java
+   classes (`BpfNetMaps`, `NetworkStatsService`, `ClatCoordinator`, ...) and 5 native parts
+   (`netd`'s `BpfHandler`, the stats library, the DNS helper, ...). Options for the owner:
+   run without BPF (tables in memory, fully rootless; no per-app data usage, Data Saver and
+   background-data limits do not block) or a short root helper that loads Android's own
+   BPF programs for each phone (everything works; Verone needs root at phone start).
+
+Also seen: `ueventd` stops once with SIGABRT early in boot (no message, no tombstone); cgroup
+v2 controllers cannot be enabled at the container's root (`Device or resource busy`), as on
+the full-rights phone. Each build round took about 7 minutes (incremental, ccache).
+
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
 | Part | Source | Licence that applies | What Verone may do |
