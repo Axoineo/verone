@@ -93,6 +93,21 @@ The second command prints the machine's address, which can change at each start.
 `gcloud compute instances stop verone-build --zone asia-south1-a`. The machine runs only
 while a task needs it.
 
+## Copying a new image to the laptop
+
+The connection from the owner's laptop to the machine runs at about 1 MB/s and is reset
+every few minutes, so the compressed image (1.5 GB) takes about 25 minutes with retries.
+Between two builds only a few files change, so keep the image uncompressed on both sides
+(`lz4 -dc` gives a 2.7 GB tar) and let rsync send only the differences: on 2026-12-08 it
+sent 43 MB of changes (14 MB over the network) in a few seconds. Leave out `--partial`,
+so that an interrupted copy keeps the old file as the base for the next try, and check
+the SHA-256 afterwards.
+
+```bash
+rsync -z --timeout=60 --stats -e "ssh -i ~/.ssh/verone_build" \
+  verone@ADDRESS:verone-phone-user.tar ~/verone-m209/verone-phone-user.tar
+```
+
 ## Sources
 
 - LineageOS, "Building for Emulator/AVD": <https://wiki.lineageos.org/emulator>

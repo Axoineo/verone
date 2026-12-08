@@ -1,0 +1,53 @@
+From d1c155dcf5bfab5766c5ecab0232d5541711909c Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 8 Dec 2026 18:15:19 +0000
+Subject: [PATCH] BpfNetMapsUtils: read missing map entries as zero when the
+ phone has no BPF
+
+Change-Id: I27c0c9bfa7ecdf89d3a8bbc4f8475a9752e866e5
+---
+ framework/src/android/net/BpfNetMapsUtils.java | 14 +++++++++++---
+ 1 file changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/framework/src/android/net/BpfNetMapsUtils.java b/framework/src/android/net/BpfNetMapsUtils.java
+index 1760fa7..a11dceb 100644
+--- a/framework/src/android/net/BpfNetMapsUtils.java
++++ b/framework/src/android/net/BpfNetMapsUtils.java
+@@ -216,7 +216,8 @@ public class BpfNetMapsUtils {
+         final long match = getMatchByFirewallChain(chain);
+         try {
+             final U32 config = configurationMap.getValue(UID_RULES_CONFIGURATION_KEY);
+-            return (config.val & match) != 0;
++            // Verone (D-027): see getUidNetworkingBlockedReasons.
++            return config != null && (config.val & match) != 0;
+         } catch (ErrnoException e) {
+             throw new ServiceSpecificException(e.errno,
+                     "Unable to get firewall chain status: " + Os.strerror(e.errno));
+@@ -270,7 +271,12 @@ public class BpfNetMapsUtils {
+         final long uidRuleConfig;
+         final long uidMatch;
+         try {
+-            uidRuleConfig = configurationMap.getValue(UID_RULES_CONFIGURATION_KEY).val;
++            // Verone (D-027): without BPF the maps are kept in each process's memory
++            // (BpfMap), so outside system_server they are empty. A missing entry reads as
++            // zero, as the kernel's array map would give: nothing is blocked, which is also
++            // what happens, since no BPF program enforces anything.
++            final U32 config = configurationMap.getValue(UID_RULES_CONFIGURATION_KEY);
++            uidRuleConfig = (config != null) ? config.val : 0L;
+             final UidOwnerValue value = uidOwnerMap.getValue(new Struct.S32(uid));
+             uidMatch = (value != null) ? value.rule : 0L;
+         } catch (ErrnoException e) {
+@@ -366,7 +372,9 @@ public class BpfNetMapsUtils {
+         throwIfPreT("getDataSaverEnabled is not available on pre-T devices");
+ 
+         try {
+-            return dataSaverEnabledMap.getValue(DATA_SAVER_ENABLED_KEY).val == DATA_SAVER_ENABLED;
++            // Verone (D-027): see getUidNetworkingBlockedReasons.
++            final U8 enabled = dataSaverEnabledMap.getValue(DATA_SAVER_ENABLED_KEY);
++            return enabled != null && enabled.val == DATA_SAVER_ENABLED;
+         } catch (ErrnoException e) {
+             throw new ServiceSpecificException(e.errno, "Unable to get data saver: "
+                     + Os.strerror(e.errno));
+-- 
+2.43.0
+

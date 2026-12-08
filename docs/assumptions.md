@@ -803,6 +803,34 @@ kernel refuses every path that reached the laptop on 2026-11-30, on both test co
 What Verone itself must do with this (run phones this way, set up the IDs and linger) is
 M2-07's.
 
+**A-26 (M2-09, two failures found by M3-04).** 2026-12-08, owner's laptop and build
+machine. The first fresh phone without host rights with Google's apps on it (M3-04) lost
+Android's system process 18 times in its first minutes and never recovered. Two causes:
+
+- **Network stack.** Once Google Play services is online, the network stack's data-stall
+  check (`TcpSocketTracker`, on by default through `ignore_tcp_info_for_blocked_uids`)
+  asks for each app's sockets whether that app's networking is blocked, which reads the
+  BPF configuration map. Without BPF (D-027) the maps are kept in each process's memory,
+  so outside `system_server` they are empty: `BpfNetMapsUtils.getUidNetworkingBlockedReasons`
+  got no entry (`NullPointerException`), the network stack's process died, and
+  `system_server` stops on purpose when that happens ("Lost network stack"). Fix,
+  `packages/modules/Connectivity/0010`: a missing entry reads as zero, as the kernel's
+  array map would give. Nothing is blocked, which is also what happens without BPF.
+- **No recovery after any restart of the system process.** apexd is started on demand;
+  when it starts again it rebuilds its list of active APEXes from `/proc/mounts` and only
+  understands loop and device-mapper mounts, not the bind mounts of the unpacked APEXes
+  (M2-09): "Can't resolve /dev/block/overlay", 0 packages restored. The restarted
+  `system_server` then finds no permission controller ("There must be exactly one
+  permissions manager; found []") and stops again, in a loop until the phone itself is
+  restarted. Reproduced on the build machine without Google's apps by stopping
+  `system_server` once: 28 crashes in two minutes. Fix, `system/apex/0002`: such a mount
+  is traced back to its pre-installed file, as apexd recorded it at boot. With it: 36
+  packages restored, the system process back within 10 s, no further crash.
+
+M2-09's tests missed both: no app held connections while the data-stall check ran, and
+nothing made the system process restart. M2-09 now takes 17 changes to Android plus the
+APEX unpacking step.
+
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
 | Part | Source | Licence that applies | What Verone may do |
