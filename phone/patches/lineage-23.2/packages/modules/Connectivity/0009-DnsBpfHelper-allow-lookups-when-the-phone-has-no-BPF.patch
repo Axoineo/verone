@@ -1,0 +1,38 @@
+From 54f497289fcc37b7504293445ad3c76a52f43453 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 18:54:35 +0000
+Subject: [PATCH 9/9] DnsBpfHelper: allow lookups when the phone has no BPF
+
+Change-Id: I7bba8a68e9374ee91375aafe0cc5b583f15294bd
+---
+ bpf/dns_helper/DnsBpfHelper.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/bpf/dns_helper/DnsBpfHelper.cpp b/bpf/dns_helper/DnsBpfHelper.cpp
+index 20add47..a514293 100644
+--- a/bpf/dns_helper/DnsBpfHelper.cpp
++++ b/bpf/dns_helper/DnsBpfHelper.cpp
+@@ -76,6 +76,12 @@ base::Result<void> DnsBpfHelper::init() {
+     return {};
+   }
+ 
++  // Verone (D-027): without host rights the phone has no BPF (no mainline_done marker):
++  // DNS is not filtered per app, and lookups are allowed.
++  if (!mainlineNetBpfLoadDone()) {
++    LOG(WARNING) << "Verone: no BPF on this phone; DNS is not filtered per app";
++    return {};
++  }
+   RETURN_IF_RESULT_NOT_OK(mConfigurationMap.init(CONFIGURATION_MAP_PATH));
+   RETURN_IF_RESULT_NOT_OK(mUidOwnerMap.init(UID_OWNER_MAP_PATH));
+   RETURN_IF_RESULT_NOT_OK(mDataSaverEnabledMap.init(DATA_SAVER_ENABLED_MAP_PATH));
+@@ -84,6 +90,7 @@ base::Result<void> DnsBpfHelper::init() {
+ 
+ base::Result<bool> DnsBpfHelper::isUidNetworkingBlocked(uid_t uid, bool metered) {
+   if (is_system_uid(uid)) return false;
++  if (!mainlineNetBpfLoadDone()) return false;
+   if (!mConfigurationMap.isValid() || !mUidOwnerMap.isValid()) {
+     LOG(ERROR) << __func__
+                << ": BPF maps are not ready. Forgot to call ADnsHelper_init?";
+-- 
+2.43.0
+

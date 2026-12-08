@@ -19,7 +19,7 @@
 set -euo pipefail
 ZIP="${1:?SDK_ZIP}"; BASE="${2:-verone-phone:16-user-gapps}"
 SHA1="${SHA1:-15261872d5f0ae4b5728faefd0380d51b61a5b23}"     # Google's index: x86_64-36.1_r04.zip (google_apis)
-NDK_SHA256="${NDK_SHA256-}"  # libndk_translation.so of that image (set once tested on Verone Phone)
+NDK_SHA256="${NDK_SHA256-af88b2c19b7d645c448e1a8808adc34a5df2f6950c75da39252253ea61c8e0d5}"  # libndk_translation.so of that image: runs ARM apps on Verone Phone (A-32)
 HELPER="alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 W="$HOME/verone-m3/arm-layer"; TAG="verone-phone:16-user-gapps-arm"
 here="$(cd "$(dirname "$0")" && pwd)"

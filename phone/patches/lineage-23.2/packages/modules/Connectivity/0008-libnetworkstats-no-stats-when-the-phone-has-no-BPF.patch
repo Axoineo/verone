@@ -1,0 +1,81 @@
+From b63e78f2b21a9720da65dde73e70d22c0fafc3b3 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 18:54:35 +0000
+Subject: [PATCH 8/9] libnetworkstats: no stats when the phone has no BPF
+
+Change-Id: I2fa59248d8caa0ca0e5269d920f02662ff739fa3
+---
+ .../libs/libnetworkstats/BpfNetworkStats.cpp       | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp b/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
+index ae8dbbe..3a658df 100644
+--- a/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
++++ b/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
+@@ -15,6 +15,7 @@
+  */
+ 
+ #include <inttypes.h>
++#include <unistd.h>
+ #include <net/if.h>
+ #include <string.h>
+ #include <unordered_set>
+@@ -91,7 +92,15 @@ Result<IfaceValue> ifindex2name(const uint32_t ifindex) {
+     return updateCache(ifindex, iv);
+ }
+ 
++// Verone (D-027): without host rights the phone has no BPF, and NetBpfLoad then leaves
++// no mainline_done marker. The stats maps do not exist (opening one by path would abort
++// the process), so there is nothing to count: no traffic statistics.
++static bool noBpfOnThisPhone() {
++    return access("/sys/fs/bpf/netd_shared/mainline_done", F_OK) != 0;
++}
++
+ void bpfRegisterIface(const char* iface) {
++    if (noBpfOnThisPhone()) return;
+     if (!iface) return;
+     if (strlen(iface) >= sizeof(IfaceValue)) return;
+     uint32_t ifindex = if_nametoindex(iface);
+@@ -114,6 +123,7 @@ int bpfGetUidStatsInternal(uid_t uid, StatsValue* stats,
+ }
+ 
+ int bpfGetUidStats(uid_t uid, StatsValue* stats) {
++    if (noBpfOnThisPhone()) return -ENOENT;
+     static BpfMapRO<uint32_t, StatsValue> appUidStatsMap(APP_UID_STATS_MAP_PATH);
+     return bpfGetUidStatsInternal(uid, stats, appUidStatsMap);
+ }
+@@ -169,6 +179,7 @@ int bpfGetIfaceStatsInternal(const char* iface, StatsValue* stats,
+ }
+ 
+ int bpfGetIfaceStats(const char* iface, StatsValue* stats) {
++    if (noBpfOnThisPhone()) return -ENOENT;
+     return bpfGetIfaceStatsInternal(iface, stats, getIfaceStatsMap(), ifindex2name);
+ }
+ 
+@@ -184,6 +195,7 @@ int bpfGetIfIndexStatsInternal(uint32_t ifindex, StatsValue* stats,
+ }
+ 
+ int bpfGetIfIndexStats(int ifindex, StatsValue* stats) {
++    if (noBpfOnThisPhone()) return -ENOENT;
+     return bpfGetIfIndexStatsInternal(ifindex, stats, getIfaceStatsMap());
+ }
+ 
+@@ -252,6 +264,7 @@ int parseBpfNetworkStatsDetailInternal(std::vector<stats_line>& lines,
+ }
+ 
+ int parseBpfNetworkStatsDetail(std::vector<stats_line>* lines) {
++    if (noBpfOnThisPhone()) return 0;
+     static BpfMapRO<uint32_t, uint32_t> configurationMap(CONFIGURATION_MAP_PATH);
+     static BpfMap<StatsKey, StatsValue> statsMapA(STATS_MAP_A_PATH);
+     static BpfMap<StatsKey, StatsValue> statsMapB(STATS_MAP_B_PATH);
+@@ -316,6 +329,7 @@ int parseBpfNetworkStatsDevInternal(std::vector<stats_line>& lines,
+ }
+ 
+ int parseBpfNetworkStatsDev(std::vector<stats_line>* lines) {
++    if (noBpfOnThisPhone()) return 0;
+     return parseBpfNetworkStatsDevInternal(*lines, getIfaceStatsMap(), ifindex2name);
+ }
+ 
+-- 
+2.43.0
+

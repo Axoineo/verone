@@ -1,0 +1,49 @@
+From b119266affc7b2e67f628f881403c17d7a3ee2b4 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 18:21:15 +0000
+Subject: [PATCH 10/10] init: start services the host denies priority or limits
+
+Change-Id: Iac1155d5f3b1e28ff2b02a90c574ad4326f5efac
+---
+ init/service_utils.cpp | 18 +++++++++++++++++-
+ 1 file changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/init/service_utils.cpp b/init/service_utils.cpp
+index 8d9a046..0f3af85 100644
+--- a/init/service_utils.cpp
++++ b/init/service_utils.cpp
+@@ -286,6 +286,18 @@ Result<void> SetProcessAttributes(const ProcessAttributes& attr, InterprocessFif
+ 
+     for (const auto& rlimit : attr.rlimits) {
+         if (setrlimit(rlimit.first, &rlimit.second) == -1) {
++            // Verone (M2-09): without host rights (a user namespace) a limit cannot be
++            // raised above the hard limit the phone was given; keep the largest allowed.
++            struct rlimit current, capped = rlimit.second;
++            if (errno == EPERM && getrlimit(rlimit.first, &current) == 0) {
++                if (capped.rlim_max > current.rlim_max) capped.rlim_max = current.rlim_max;
++                if (capped.rlim_cur > capped.rlim_max) capped.rlim_cur = capped.rlim_max;
++                if (setrlimit(rlimit.first, &capped) == 0) {
++                    LOG(WARNING) << "setrlimit(" << rlimit.first << ") capped at the phone's hard limit "
++                                 << capped.rlim_max;
++                    continue;
++                }
++            }
+             return ErrnoErrorf("setrlimit({}, {{rlim_cur={}, rlim_max={}}}) failed", rlimit.first,
+                                rlimit.second.rlim_cur, rlimit.second.rlim_max);
+         }
+@@ -307,7 +319,11 @@ Result<void> SetProcessAttributes(const ProcessAttributes& attr, InterprocessFif
+ 
+     if (attr.priority != 0) {
+         if (setpriority(PRIO_PROCESS, 0, attr.priority) != 0) {
+-            return ErrnoError() << "setpriority failed";
++            // Verone (M2-09): raising a priority needs host rights; run at the default.
++            if (errno != EACCES && errno != EPERM) {
++                return ErrnoError() << "setpriority failed";
++            }
++            PLOG(WARNING) << "setpriority(" << attr.priority << ") refused, keeping the default";
+         }
+     }
+     return {};
+-- 
+2.43.0
+

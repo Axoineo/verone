@@ -1,0 +1,32 @@
+From dba6bc77dba1b5bb04daa7f138b06e400f13b287 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 19:11:28 +0000
+Subject: [PATCH] libcutils: keep the smaller uevent buffer without host rights
+
+Change-Id: If5dcbb13416a4718791399eb04c292ce9a21a033
+---
+ libcutils/uevent.cpp | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/libcutils/uevent.cpp b/libcutils/uevent.cpp
+index f01a479..19e0e26 100644
+--- a/libcutils/uevent.cpp
++++ b/libcutils/uevent.cpp
+@@ -119,10 +119,10 @@ int uevent_create_socket(int buf_sz, bool passcred) {
+      * case we don't have CAP_NET_ADMIN. This is the case, for example, for
+      * healthd. */
+     if (buf_sz_readback < 2 * buf_sz) {
+-        if (setsockopt(s, SOL_SOCKET, SO_RCVBUFFORCE, &buf_sz, sizeof(buf_sz)) < 0) {
+-            close(s);
+-            return -1;
+-        }
++        // Verone (M2-09): without host rights SO_RCVBUFFORCE needs CAP_NET_ADMIN on the
++        // host, which a phone in a user namespace does not have. Keep the smaller buffer the
++        // kernel allowed instead of failing (a container's devices do not come and go).
++        (void)setsockopt(s, SOL_SOCKET, SO_RCVBUFFORCE, &buf_sz, sizeof(buf_sz));
+     }
+ 
+     int on = passcred;
+-- 
+2.43.0
+

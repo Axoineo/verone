@@ -76,6 +76,23 @@ These are estimates, to be replaced by real numbers after the first build.
 - **Agents, after that:** write the build recipe (M2 task list), and run builds only on a
   machine the owner has created and approved, within the budget the owner set.
 
+## Starting and stopping the machine
+
+Agents start and stop `verone-build` by command (owner's request, 2026-12-08), with the
+Google Cloud tool the owner installed and signed in to on the laptop
+(`~/google-cloud-sdk/bin/gcloud`; it is not on the command path):
+
+```bash
+~/google-cloud-sdk/bin/gcloud compute instances start verone-build --zone asia-south1-a --quiet
+~/google-cloud-sdk/bin/gcloud compute instances describe verone-build --zone asia-south1-a \
+  --format='get(networkInterfaces[0].accessConfigs[0].natIP)'
+```
+
+The second command prints the machine's address, which can change at each start. To stop:
+`sudo systemctl poweroff` over SSH at the end of each session, or
+`gcloud compute instances stop verone-build --zone asia-south1-a`. The machine runs only
+while a task needs it.
+
 ## Sources
 
 - LineageOS, "Building for Emulator/AVD": <https://wiki.lineageos.org/emulator>

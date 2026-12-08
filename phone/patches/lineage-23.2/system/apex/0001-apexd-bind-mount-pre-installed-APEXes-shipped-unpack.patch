@@ -1,0 +1,117 @@
+From fff1c39508005693be1f6fc71519f0e871d6ba7e Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 17:45:43 +0000
+Subject: [PATCH] apexd: bind-mount pre-installed APEXes shipped unpacked
+ (Verone)
+
+Change-Id: I4f546f801b6589ec6c342f642d1f59f90384c5cb
+---
+ apexd/apexd.cpp | 78 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 78 insertions(+)
+
+diff --git a/apexd/apexd.cpp b/apexd/apexd.cpp
+index 3a877ac..79016d3 100644
+--- a/apexd/apexd.cpp
++++ b/apexd/apexd.cpp
+@@ -398,6 +398,42 @@ Result<DmDevice> CreateDmLinearForPayload(const ApexFile& apex) {
+   return std::move(dev);
+ }
+ 
++// Verone (M2-09): a phone running in a user namespace has no loop or
++// device-mapper devices. Its image can carry every pre-installed APEX unpacked
++// next to the partition's apex directory, <partition>/apex-unpacked/<file name
++// without .apex>; apexd then bind-mounts that folder read-only instead of
++// mounting the payload through a loop device. The .apex file is still opened,
++// its payload's verity data is checked against the bundled key, and the
++// manifest inside the folder must match the one outside, as for an image.
++constexpr const char* kUnpackedApexDirName = "apex-unpacked";
++
++bool HasUnpackedApexes() {
++  struct stat st;
++  return stat("/system/apex-unpacked", &st) == 0 && S_ISDIR(st.st_mode);
++}
++
++std::optional<std::string> UnpackedApexDir(const ApexFile& apex) {
++  auto& instance = ApexFileRepository::GetInstance();
++  if (!instance.IsPreInstalledApex(apex) || instance.IsDecompressedApex(apex) ||
++      instance.IsBlockApex(apex)) {
++    return std::nullopt;
++  }
++  const std::string& path = apex.GetPath();
++  std::string name = android::base::Basename(path);
++  if (!android::base::EndsWith(name, kApexPackageSuffix)) {
++    return std::nullopt;
++  }
++  name.resize(name.size() - strlen(kApexPackageSuffix));
++  const std::string partition =
++      android::base::Dirname(android::base::Dirname(path));
++  std::string dir = partition + "/" + kUnpackedApexDirName + "/" + name;
++  struct stat st;
++  if (stat(dir.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) {
++    return std::nullopt;
++  }
++  return dir;
++}
++
+ Result<MountedApexData> MountPackageImpl(const ApexFile& apex,
+                                          const std::string& mount_point,
+                                          int32_t loop_id,
+@@ -450,6 +486,43 @@ Result<MountedApexData> MountPackageImpl(const ApexFile& apex,
+ 
+   const std::string& full_path = apex.GetPath();
+ 
++  if (auto unpacked = UnpackedApexDir(apex); unpacked.has_value()) {
++    auto verity_data = apex.VerifyApexVerity(apex.GetBundledPublicKey());
++    if (!verity_data.ok()) {
++      return Error() << "Failed to verify Apex Verity data for " << full_path
++                     << ": " << verity_data.error();
++    }
++    if (mount(unpacked->c_str(), mount_point.c_str(), nullptr, MS_BIND,
++              nullptr) != 0) {
++      return ErrnoError() << "Bind-mounting " << *unpacked
++                          << " failed for package " << full_path;
++    }
++    unsigned long remount_flags =
++        MS_REMOUNT | MS_BIND | MS_RDONLY | MS_NODEV | MS_NOATIME;
++    if (apex.GetManifest().nocode()) {
++      remount_flags |= MS_NOEXEC;
++    }
++    if (mount(nullptr, mount_point.c_str(), nullptr, remount_flags, nullptr) !=
++        0) {
++      int err = errno;
++      umount2(mount_point.c_str(), UMOUNT_NOFOLLOW);
++      return Error(err) << "Read-only remount failed for " << full_path;
++    }
++    if (auto status = VerifyMountedImage(apex, mount_point); !status.ok()) {
++      if (umount2(mount_point.c_str(), UMOUNT_NOFOLLOW) != 0) {
++        PLOG(ERROR) << "Failed to umount " << mount_point;
++      }
++      return Error() << "Failed to verify " << full_path << ": "
++                     << status.error();
++    }
++    scope_guard.Disable();
++    LOG(INFO) << "Bind-mounted unpacked package " << full_path << " from "
++              << *unpacked << " on " << mount_point;
++    return MountedApexData(apex.GetManifest().version(), /*loop_name=*/"",
++                           apex.GetPath(), mount_point, /*verity_name=*/"",
++                           /*linear_name=*/"");
++  }
++
+   // Step 2. Create a block device for the payload
+ 
+   std::string block_device;
+@@ -2233,6 +2306,11 @@ Result<void> RevertActiveSessionsAndReboot(
+ 
+ void PrepareResources(size_t loop_device_cnt,
+                       const std::vector<std::string>& apex_names) {
++  if (HasUnpackedApexes()) {
++    LOG(INFO) << "APEXes are unpacked in this image: no loop or dm devices "
++                 "to prepare";
++    return;
++  }
+   LOG(INFO) << "Need to pre-allocate " << loop_device_cnt << " loop devices";
+   if (auto res = loop::PreAllocateLoopDevices(loop_device_cnt); !res.ok()) {
+     LOG(ERROR) << "Failed to pre-allocate loop devices : " << res.error();
+-- 
+2.43.0
+

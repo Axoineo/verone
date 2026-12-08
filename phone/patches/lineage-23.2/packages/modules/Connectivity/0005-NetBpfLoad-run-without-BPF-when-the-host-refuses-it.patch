@@ -1,0 +1,54 @@
+From b6db134582395434ba5422a43beda76ac0645912 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Mon, 7 Dec 2026 18:54:34 +0000
+Subject: [PATCH 5/9] NetBpfLoad: run without BPF when the host refuses it
+
+Change-Id: I3ae5ce0e9d88575987b627fd764526b374ab43d0
+---
+ bpf/loader/NetBpfLoad.cpp | 23 +++++++++++++++++++++++
+ 1 file changed, 23 insertions(+)
+
+diff --git a/bpf/loader/NetBpfLoad.cpp b/bpf/loader/NetBpfLoad.cpp
+index 16a59a7..64323fe 100644
+--- a/bpf/loader/NetBpfLoad.cpp
++++ b/bpf/loader/NetBpfLoad.cpp
+@@ -40,6 +40,8 @@
+ #include <sys/mman.h>
+ #include <sys/socket.h>
+ #include <sys/stat.h>
++#include <sys/statfs.h>
++#include <linux/magic.h>
+ #include <sys/types.h>
+ #include <sys/utsname.h>
+ #include <sys/wait.h>
+@@ -1809,6 +1811,27 @@ static int doLoad(char** argv, char * const envp[]) {
+             ALOGE("write 1 to /proc/sys/net/core/bpf_jit_kallsyms FAILED");
+     }
+ 
++    // Verone (D-027): a phone without host rights gets no BPF from the kernel (the host
++    // allows it only to real root) and no bpffs to pin into. Instead of failing, which
++    // restarts the phone, record that the network stack runs without BPF: its tables are
++    // kept in memory. The missing mainline_done marker tells the rest of the stack.
++    {
++        unique_fd probe(createMap(BPF_MAP_TYPE_ARRAY, sizeof(int), sizeof(int), 1, 0));
++        const int probe_errno = errno;
++        struct statfs sfs = {};
++        const bool bpffs = !statfs("/sys/fs/bpf", &sfs) && sfs.f_type == BPF_FS_MAGIC;
++        if (!probe.ok() || !bpffs) {
++            ALOGW("Verone: this phone gets no BPF (map: %s, bpffs: %s); the network stack "
++                  "keeps its tables in memory.", probe.ok() ? "ok" : strerror(probe_errno),
++                  bpffs ? "yes" : "no");
++            if (!SetProperty("bpf.verone_no_bpf", "1") || !SetProperty("bpf.progs_loaded", "1")) {
++                ALOGE("Failed to record that this phone has no BPF.");
++                return 125;
++            }
++            return 0;
++        }
++    }
++
+     // Create all the pin subdirectories
+     // (this must be done first to allow create_location and pin_subdir functionality,
+     //  which could otherwise fail with ENOENT during object pinning or renaming,
+-- 
+2.43.0
+

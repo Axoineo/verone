@@ -80,5 +80,5 @@ reuse parts the roadmap already builds.
 Recorded so they are not proposed again without new information.
 
 - **Phone calls and SMS on a real number.** A virtual phone has no SIM or radio. Internet calling and messaging apps work; carrier services do not.
-- **Apps that require certified hardware** (many banking and payment apps). See non-goals in `vision-and-scope.md`.
+- **Apps that require certified hardware** (many banking and payment apps). See non-goals in `vision-and-scope.md`. The only honest route to "certified" is Google's own certification, which Google gives to manufacturers that license its apps and pass its compatibility tests; worth asking Google only once Verone is an organisation with a release to certify. For a virtual phone the matching verdict is Play Integrity's `MEETS_VIRTUAL_INTEGRITY` ("an Android emulator powered by Google Play services" that passes Google's checks), which Google grants to its own Google Play Games for PC; Verone would have to ask Google for it. Why Verone fails even basic integrity today (2026-12-06, release build): no security chip (keys in software, no KeyMint hardware service, no boot-lock state), SELinux disabled (it belongs to the host kernel), and a visibly virtual device (x86-64 PC processor, the host's kernel, hardware named `redroid`).
 - **Public hosting for strangers.** Decision D-003.

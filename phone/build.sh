@@ -22,7 +22,9 @@ while read -r patch; do
   project=$(dirname "$patch")
   # Already applied if the project's recent history has a commit with the patch's title.
   # (A reverse check fails once a later patch changes the same lines.)
-  subject=$(sed -n 's/^Subject: \[PATCH[^]]*\] //p' "$HERE/patches/lineage-23.2/$patch" | head -1)
+  # A long title is folded onto continuation lines that start with a space: join them.
+  subject=$(awk '/^Subject: /{s=$0; sub(/^Subject: \[PATCH[^]]*\] /, "", s);
+    while ((getline n) > 0 && n ~ /^ /) s = s n; print s; exit}' "$HERE/patches/lineage-23.2/$patch")
   if git -C "$TREE/$project" log -20 --format=%s | grep -Fx -- "$subject" >/dev/null; then
     echo "already applied  $patch"
   elif git -C "$TREE/$project" am -q --3way "$HERE/patches/lineage-23.2/$patch"; then
@@ -67,8 +69,30 @@ P="$(get_build_var PRODUCT_OUT)"; [ "${P#/}" = "$P" ] && P="$TREE/$P"   # follow
 cd "$P" || exit 1
 mkdir -p system vendor
 sudo mount -o ro,loop system.img system && sudo mount -o ro,loop vendor.img vendor || { stamp "BUILD-FAILED: mount"; exit 1; }
-sudo tar --xattrs -c vendor -C system --exclude="./vendor" . | lz4 -1 -q > "$OUT_TAR"
+# M2-09: every pre-installed APEX also ships unpacked, in <partition>/apex-unpacked/<name>,
+# so a phone without host rights (no loop devices) can use it: Verone's apexd patch
+# bind-mounts that folder when it exists. The copies keep owners, modes and xattrs.
+U="$P/apex-unpacked-staging"
+sudo rm -rf "${U:?}" && mkdir -p "$U/mnt" "$U/root/system/apex-unpacked" "$U/root/vendor/apex-unpacked"
+unpacked=0
+for apex in system/system/apex/*.apex vendor/apex/*.apex; do
+  [ -f "$apex" ] || continue
+  case "$apex" in vendor/*) dest="$U/root/vendor/apex-unpacked" ;; *) dest="$U/root/system/apex-unpacked" ;; esac
+  name=$(basename "$apex" .apex)
+  python3 -I -c 'import sys, zipfile; open(sys.argv[2], "wb").write(zipfile.ZipFile(sys.argv[1]).read("apex_payload.img"))' \
+    "$apex" "$U/payload.img" || { stamp "BUILD-FAILED: no payload in $apex"; sudo umount system vendor; exit 1; }
+  sudo mount -o ro,loop "$U/payload.img" "$U/mnt" || { stamp "BUILD-FAILED: payload of $apex"; sudo umount system vendor; exit 1; }
+  sudo mkdir -p "$dest/$name" && sudo cp -a "$U/mnt/." "$dest/$name/" && sudo rm -rf "${dest:?}/${name:?}/lost+found"
+  sudo umount "$U/mnt"
+  unpacked=$((unpacked + 1))
+done
+rm -f "$U/payload.img"
+stamp "unpacked $unpacked APEXes ($(sudo du -sh "$U/root" | cut -f1))"
+# Member names without "./" so the exclusion of system's own ./vendor does not touch them.
+sudo tar --xattrs -c vendor -C system --exclude="./vendor" . -C "$U/root" system/apex-unpacked vendor/apex-unpacked |
+  lz4 -1 -q > "$OUT_TAR"
 sudo umount system vendor
+sudo rm -rf "${U:?}"
 stamp "image file $(du -h "$OUT_TAR" | cut -f1): $OUT_TAR"
 stamp "ccache: $(ccache -s | grep -E "Hits|Cache size" | tr -s " " | tr "\n" ";")"
 stamp "disk: $(df -h / | awk 'NR==2 {print $3 " used, " $4 " free"}')"

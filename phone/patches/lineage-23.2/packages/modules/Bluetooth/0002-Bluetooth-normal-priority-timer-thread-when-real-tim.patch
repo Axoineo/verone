@@ -1,0 +1,38 @@
+From 5e95ab8732096f3a77963c2c7a45a39b99a9c134 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 8 Dec 2026 11:51:18 +0000
+Subject: [PATCH] Bluetooth: normal-priority timer thread when real-time is
+ refused
+
+Change-Id: I9d3de509814192be30d5bb7c228627870f7036d9
+---
+ system/osi/src/alarm.cc | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/system/osi/src/alarm.cc b/system/osi/src/alarm.cc
+index ee62645..53a82fc 100644
+--- a/system/osi/src/alarm.cc
++++ b/system/osi/src/alarm.cc
+@@ -687,7 +687,18 @@ static bool timer_create_internal(const clockid_t clock_id, timer_t* timer) {
+   sigevent.sigev_notify = SIGEV_THREAD;
+   sigevent.sigev_notify_function = timer_callback;
+   sigevent.sigev_notify_attributes = &thread_attr;
+-  if (timer_create(clock_id, &sigevent, timer) == -1) {
++  int rc = timer_create(clock_id, &sigevent, timer);
++  if (rc == -1 && errno == EPERM) {
++    // Verone (M2-09): without host rights (a user namespace) the SCHED_FIFO thread that
++    // fires the timer is refused, which made every timer, and Bluetooth, fail. Retry with a
++    // normal-priority thread. (A refused CLOCK_BOOTTIME_ALARM stays refused; the caller
++    // then falls back to CLOCK_BOOTTIME.)
++    log::warn("real-time timer thread refused for clock {}; using a normal-priority thread",
++              clock_id);
++    sigevent.sigev_notify_attributes = NULL;
++    rc = timer_create(clock_id, &sigevent, timer);
++  }
++  if (rc == -1) {
+     log::error("unable to create timer with clock {}: {}", clock_id, strerror(errno));
+     if (clock_id == CLOCK_BOOTTIME_ALARM) {
+       log::error(
+-- 
+2.43.0
+

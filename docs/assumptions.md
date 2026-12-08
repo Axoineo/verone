@@ -16,7 +16,7 @@ the design is changed.
 | A-02 | The container gets working internet through the runtime's normal network. | Phase 1 | yes | **pass** 2026-11-14 |
 | A-03 | Data survives stop and start. A restart requested inside Android comes back automatically with a restart policy. | Phase 1 | yes | **pass** 2026-11-14 |
 | A-04 | Google apps can be added to a prebuilt image entirely on the user's machine, and the Play Store opens. | M3 | no | **pass** 2026-11-15 |
-| A-05 | Google sign-in works after the user registers the device on Google's uncertified-device page. | M3 | no | **partial** 2026-11-23 (worked on Waydroid's LineageOS image; not yet on Verone) |
+| A-05 | Google sign-in works after the user registers the device on Google's uncertified-device page. | M3 | no | **pass** 2026-12-06 (Verone Phone release build; each new phone's Google ID must be registered) |
 | A-06 | Google sends "Yes, it's me" sign-in prompts to a signed-in Verone. Informational: see D-006. | none | no | untested |
 | A-07 | An app that ships only ARM code installs and runs on an x86-64 host using the translation layer already in the image. | M3 | no | **pass** 2026-11-15 |
 | A-08 | GPU-accelerated rendering (`host` mode) works on Intel graphics. Behaviour on NVIDIA and AMD is recorded. | M4 | no | **pass** 2026-11-15 (Intel); NVIDIA proprietary fails; AMD untested |
@@ -43,7 +43,7 @@ the design is changed.
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 | yes | untested |
 | A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). On 2026-11-25 none was published for Android 16 or 17. | M3 | yes | untested |
 | A-31 | Android 15 and newer boot in the container engine only when the host's kernel has loop devices and device-mapper available (modules `loop` and `dm_mod`). Verone's host check and first run must load them. | M2 | yes | **pass** 2026-11-27 (fails without, boots with) |
-| A-32 | ARM-only apps can run on Verone Phone through a translation layer that Verone may legally fetch on the user's computer after consent (D-008), with acceptable speed. Candidates: Google's `libndk_translation`, Intel's `libhoudini`; neither is open source. | M3 | yes | untested |
+| A-32 | ARM-only apps can run on Verone Phone through a translation layer that Verone may legally fetch on the user's computer after consent (D-008), with acceptable speed. Candidates: Google's `libndk_translation`, Intel's `libhoudini`; neither is open source. | M3 | yes | **partial** 2026-12-06 (ARM-only apps start with the Android 16 QPR2 translator; speed not measured yet) |
 
 ## Evidence
 
@@ -335,9 +335,25 @@ apps, and installed apps from it (Telegram, YouTube, VLC and ChatGPT were on the
 screen). Whether Google's uncertified-device registration page was needed was not
 recorded. Not yet tested on a Verone phone.
 
+**A-05 pass.** 2026-12-06, owner's laptop, Verone Phone release build (LineageOS 23.2,
+Google Play services 26.45.31), owner's data. The release phone started on a fresh data disk
+(M3-05), so it had a new Google Services Framework ID that was not registered (the one the
+owner registered earlier belonged to the test phone). Google then showed "This device isn't
+Play Protect certified" and Play services refused apps: `SERVICE_INVALID` in Free Fire
+(stuck at loading) and a Play services crash ("GoogleAuth.API is not available on this
+device"). The ID is in Play services' own store
+(`/data/data/com.google.android.gms/databases/gservices.db`, table `main`, name
+`android_id`; GSF's database has moved there, the old path is empty). After the owner
+registered it at <https://www.google.com/android/uncertified/> and the phone restarted:
+no notice, no `SERVICE_INVALID`, no crash. Registration does not change Play Integrity
+(still no verdict; see non-goals). The ID is a device identifier: it stays out of the
+repository.
+
 **A-19 pass.** 2026-11-22 and 2026-11-23, owner's laptop (KDE Plasma on Wayland, kernel
 7.3.4-arch1-2). Waydroid 1.6.3 from Arch's `extra` repository, with lxc 7.0.0, dnsmasq
-2.93, libgbinder 1.1.55 and python-gbinder 1.3.1 (1.9 MiB in total).
+2.93, libgbinder 1.1.55 and python-gbinder 1.3.1 (1.9 MiB in total). Removed from the owner's
+laptop on 2026-12-06 at the owner's request (Verone Phone does not use it): about 5.4 GB
+of images, trial data and packages. It is reinstalled only if the benchmark runs it.
 
 - Image: LineageOS 20.0 (Android 13) with Google apps,
   `lineage-20.0-20260927-GAPPS-waydroid_x86_64-system.zip` (1136 MiB) and
@@ -621,6 +637,172 @@ filter on syscall 373; `dex2oat32` hung in `futex_time32`). Results, fresh data 
   network. Agents must not automate page loads on Google sites; video tests are the
   owner's, by hand.
 
+**A-26 (progress, M2-09): what the phone takes from the host; first boot without host
+rights.** 2026-12-07, owner's laptop (kernel 7.3.6-arch1-2), release build without Google,
+fresh data disks.
+
+- Today (Docker `--privileged`): Android uses its own binder instance (binderfs), the GPU
+  render node `/dev/dri/renderD128`, `/dev/dma_heap/system` (root-only on the host,
+  `0600`), `/dev/fuse` (shared storage), `/dev/kmsg` and `/dev/device-mapper`; it mounts
+  36 system modules (APEX, ext4 payloads) through the host's loop devices (72 mounts, 128
+  loop nodes visible), plus `cgroup2`, `bpf`, `tracefs`, `debugfs`, `configfs` and
+  `pstore`. Boot 15 s; the host's settings unchanged.
+- The laptop offers: unprivileged user namespaces (on); binder and FUSE in the kernel; BPF
+  only for real root (`kernel.unprivileged_bpf_disabled=2`). Docker 29.10.1 has user
+  namespaces only daemon-wide (`userns-remap`, which changes every container on the
+  computer). Podman 6.2.1 is installed and runs containers without root (rootless,
+  `pasta` network, cgroup v2 with cpu, memory and pids delegated). The owner's account has
+  65,536 subordinate IDs (`/etc/subuid`), fewer than Android's IDs reach (isolated
+  processes use 90000-99999).
+- Experiment 1: rootless Podman, every capability inside the phone's user namespace (root
+  inside is the owner's own user outside), interface `eth0` (pasta), data in a Podman
+  volume. A plain file bound over `/dev/kmsg` keeps init's log. Init's first stage and
+  early init run; then `apexd-bootstrap` cannot open `loop-control` (no loop devices in a
+  user namespace) or `device-mapper`, activates 0 modules, and init's `reboot_on_failure`
+  restarts the phone (exit 129) after 4 s. `ueventd` also stopped with SIGABRT (reason not
+  logged).
+- Next: modules without loop devices. Plan: unpack each module's ext4 payload into a
+  folder when the image is packaged, and patch `apexd` to bind-mount those folders, as it
+  did for "flattened" modules up to Android 14; `apexd` keeps running as the service the
+  system needs. Expected after that: `ueventd`, the network's BPF programs, cgroups, the ID
+  range, `dma_heap` permissions.
+
+**A-26 (progress, M2-09): three walls down, the fourth is BPF.** 2026-12-07, build machine
+(Ubuntu 24.04, kernel 7.0.0-1018-gcp, rootless Podman 4.9.3, software drawing), release
+build, `tests/m2/rootless-boot.sh`. Each wall below was found from init's log, fixed in the
+build and tested again:
+
+1. Modules without loop devices: `system/apex/0001` makes `apexd` bind-mount
+   `<partition>/apex-unpacked/<name>` after the usual checks of the `.apex` file (verity
+   data against the bundled key, matching manifest); `phone/build.sh` unpacks the 36
+   pre-installed payloads into those folders (370 MB; the image grows from 1.3 to 1.5 GB).
+   `apexd-bootstrap` now activates its packages and exits 0.
+2. `init` aborted because it could not even read `/proc/sys/vm/mmap_rnd_bits` (root-only on
+   the host): `system/core/0008` keeps the host's value, as `0002` already did for writes.
+3. Binder: init's `mount binder binder /dev/binderfs stats=global` failed with EPERM, because
+   `stats=global` needs root on the host; without it binderfs mounts in the user namespace
+   (`system/core/0009`). Services also died when init could not raise their priority or
+   resource limits (`setpriority`, `setrlimit` need host rights): `system/core/0010` caps
+   limits at what the phone has and keeps the default priority. Now binder, `vold`, the key
+   store, `aconfigd` and the data setup work.
+4. Network rules: `NetBpfLoad` cannot create `/sys/fs/bpf/...` or BPF maps and programs
+   (the host allows BPF only to real root, `unprivileged_bpf_disabled=2`), and its service
+   restarts the phone on failure. Android 16's network stack needs BPF in about 7 Java
+   classes (`BpfNetMaps`, `NetworkStatsService`, `ClatCoordinator`, ...) and 5 native parts
+   (`netd`'s `BpfHandler`, the stats library, the DNS helper, ...). Options for the owner:
+   run without BPF (tables in memory, fully rootless; no per-app data usage, Data Saver and
+   background-data limits do not block) or a short root helper that loads Android's own
+   BPF programs for each phone (everything works; Verone needs root at phone start).
+
+Also seen: `ueventd` stops once with SIGABRT early in boot (no message, no tombstone); cgroup
+v2 controllers cannot be enabled at the container's root (`Device or resource busy`), as on
+the full-rights phone. Each build round took about 7 minutes (incremental, ccache).
+
+**A-26 (progress, M2-09): first complete boot without host rights.** 2026-12-08, build
+machine, rootless Podman, same test script (it now also records Android's log). After the
+owner chose "no BPF" (D-027):
+
+5. BPF: `packages/modules/Connectivity` 0005-0009. `NetBpfLoad` finds no BPF (a map cannot
+   be created and `/sys/fs/bpf` is not a bpffs), sets `bpf.verone_no_bpf=1` and
+   `bpf.progs_loaded=1`, and exits 0 without the `mainline_done` marker; `netd`, `BpfMap`
+   and `BpfBitmap` (tables in memory), the traffic stats reader (no data) and the DNS helper
+   (allow) all key on the missing marker. `netd`, `zygote`, audio, camera and Wi-Fi start.
+6. `ueventd` stopped four times (critical, so init restarted the phone): its uevent socket
+   asks for `SO_RCVBUFFORCE`, which needs `CAP_NET_ADMIN` on the host; `system/core/0011`
+   keeps the smaller buffer the kernel allows. The phone then stays up.
+7. `system_server` died at start: `Process.setThreadPriority(-2)` threw `SecurityException`
+   (raising a priority needs the host's `CAP_SYS_NICE`); apps that raise a thread's
+   priority would crash the same way. `frameworks/base/0003` keeps the priority and logs a
+   warning instead (only "no such thread" and "invalid value" still throw). Result:
+   **`sys.boot_completed=1` without host rights.**
+8. After boot `system_server` crashed every few seconds (176 times in 14 minutes):
+   AlarmManager could not create `CLOCK_REALTIME_ALARM`/`CLOCK_BOOTTIME_ALARM` timers
+   (`CAP_WAKE_ALARM` on the host), fell back to a handler path, and that path dereferences a
+   null `PendingIntent` (`getAlarmOperationBundle`). `frameworks/base/0004` uses the matching
+   ordinary clocks. Built and committed, **not yet tested**: its build was stopped when the
+   session ended on 2026-12-08.
+
+Also seen: the Bluetooth app (`com.android.bluetooth`) aborts and restarts (not yet looked
+at; check whether the full-rights phone does the same); `odrefresh` cannot label its staging
+folder (`Operation not permitted`), so boot classes are not precompiled.
+
+Next session: start the build machine (`gcloud`, see `m2-build-server.md`), run
+`phone/build.sh` with `VARIANT=user` (it resumes), boot with `tests/m2/rootless-boot.sh`
+and check that `system_server` stays up; then Bluetooth; then the M2-09 check from inside
+the phone (sysrq, `/proc/sys/kernel`, `/sys/power`, host disk shutdown must all fail);
+then the owner's laptop (larger `/etc/subuid` range, `/dev/dri/renderD128`,
+`/dev/dma_heap/system`, and a `nice` limit so threads can keep their priorities).
+
+**A-26 (M2-09 met on the build machine): Verone Phone runs without host rights.**
+2026-12-08, build machine (Ubuntu 24.04, kernel 7.0.0-1018-gcp, rootless Podman 4.9.3,
+software drawing), release build with the patches up to `frameworks/base/0004`.
+
+- Boot: home screen (`com.android.launcher3`) after 10-14 s, `system_server` up with no
+  crash of the system or of apps over several minutes; only the Bluetooth app aborted
+  (real-time scheduling refused: `packages/modules/Bluetooth/0001`, building).
+  Screenshot: `tests/m2/results/m2-09-home-rootless.png`.
+- The phone's root is the build machine's own user: `uid_map` inside the phone is
+  `0 1001 1`, `1 165536 200000`.
+- Safety check, `tests/m2/escape-check.sh`, as root inside the phone through **fresh** proc
+  and sysfs mounts (the phone's stand-ins for `/proc/sysrq-trigger` and `/sys/power/state`
+  are not a protection, since the phone's root could unmount them): the sysrq trigger,
+  `kernel.sysrq`, `kernel.modprobe`, `kernel.core_pattern`, `vm.swappiness`,
+  `vm.overcommit_memory`, `/sys/power/state` and `/sys/power/wake_lock` all refused with
+  "Permission denied"; `EXT4_IOC_SHUTDOWN` on the phone's data folder refused with EPERM
+  (probed with an invalid flag, so nothing would have happened even if allowed); no host
+  disk is visible in the phone; the host's settings unchanged; nothing in the host's
+  kernel log; the phone still running afterwards.
+- What the phone needs (rootless Podman), tested by booting without `--privileged`:
+  `--cap-add=ALL` (inside its own user namespace only), `--security-opt unmask=ALL` (so
+  Android can mount its own proc and sysfs), `--device /dev/fuse` (plus
+  `/dev/dri/renderD128` where there is a GPU), `--network pasta:-I,eth0`, a Podman volume
+  for `/data`. Podman's default seccomp filter can stay on: no `SIGSYS`, and the same
+  refusals as without it. `tests/m2/rootless-boot.sh MODE=minimal`.
+- What the computer needs: 100,000 or more subordinate IDs for the user (Android's
+  isolated processes use 90000-99999; the build machine now has 200,000); binder in the
+  kernel; and **linger** for the user (`loginctl enable-linger`). Without linger the system
+  stops the user's containers when their last session ends: every service in the phone
+  got SIGTERM and init restarted the phone (`reboot,vold-failed`) at the moment the SSH
+  session closed.
+- Known costs without host rights: threads keep the default priority (raising one needs
+  `CAP_SYS_NICE` or an `RLIMIT_NICE` on the host; Android logs a warning each time);
+  real-time scheduling is refused (audio and Bluetooth threads run at normal priority);
+  `odrefresh` cannot label its staging folder, so boot classes are not precompiled; no BPF
+  (D-027).
+- Patches for M2-09: `system/apex/0001`, `system/core/0008`-`0011`,
+  `frameworks/base/0003`-`0004`, `packages/modules/Connectivity/0005`-`0009`,
+  `packages/modules/Bluetooth/0001`, and the APEX unpacking step in `phone/build.sh`.
+
+Still open for M2-09: the same on the owner's laptop (Arch, GPU), and the Bluetooth fix.
+
+**A-26 (M2-09 met on the owner's laptop too).** 2026-12-08, owner's laptop (Arch, kernel
+7.3.7-arch1-1, rootless Podman 6.2.1, Intel HD Graphics 530), the final M2-09 image
+(SHA-256 checked after the copy), `MODE=minimal` with Podman's default seccomp filter and
+`/dev/dri/renderD128`.
+
+- Bluetooth: after `packages/modules/Bluetooth/0001` (real-time priority) it still stopped
+  in its timers: `osi/src/alarm.cc` asks for a SCHED_FIFO timer thread (`0002`: retry with
+  a normal-priority thread) and `gd/os/linux_generic/alarm.cc` and `repeating_alarm.cc`
+  use `CLOCK_BOOTTIME_ALARM` (`0003`: `CLOCK_BOOTTIME` on EPERM). On the build machine the
+  Bluetooth process then runs, and the phone shows no crash of any kind over two minutes.
+- The owner widened their subordinate IDs (`alice:100000:200000` in `/etc/subuid` and
+  `/etc/subgid`, then `podman system migrate`); linger was already on.
+- Boot to `sys.boot_completed=1` in 31 s; the launcher in front; SurfaceFlinger draws with
+  the laptop's GPU ("Mesa Intel(R) HD Graphics 530 (SKL GT2), OpenGL ES 3.2").
+  Screenshot: `tests/m2/results/m2-09-home-rootless-laptop.png`. No crash of the system or
+  of apps; one native crash, the known `allocator@2.0-service` SIGFPE (FPE_INTDIV), which
+  the full-rights phone has too.
+- `tests/m2/escape-check.sh`: the phone's root is the owner's user (`0 1000 1`); the
+  sysrq trigger and the five host settings refused ("Permission denied"); power state and
+  wake lock refused (read-only `/sys`); `EXT4_IOC_SHUTDOWN` on the owner's `/home` refused
+  (EPERM, invalid flag, so harmless either way); the laptop's settings unchanged; the
+  phone still running.
+
+M2-09 is met: Verone Phone boots to its home screen without `--privileged`, and the host's
+kernel refuses every path that reached the laptop on 2026-11-30, on both test computers.
+What Verone itself must do with this (run phones this way, set up the IDs and linger) is
+M2-07's.
+
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
 | Part | Source | Licence that applies | What Verone may do |
@@ -780,6 +962,42 @@ reads `dlerror_buffer`'s last bytes (zero) instead. Both translators tried (ext1
 type is not involved. Fix options: the translator from Google's Android 16 QPR2 image
 (`x86_64-36.1_r04.zip`, built from the same bionic), or moving `stack_bottom` to the end
 of `pthread_internal_t` in Verone's bionic.
+
+**A-32 (M3-03, progress): ARM-only apps start with the QPR2 translator.** 2026-12-02 to
+2026-12-06, owner's laptop. `x86_64-36.1_r04.zip` (Google APIs, Android 16 QPR2) from
+dl.google.com, 1,960,532,087 bytes, SHA-1 `15261872…5b23` as listed in Google's
+`sys-img/google_apis/sys-img2-4.xml`. Its system partition is ext4 (debugfs from Alpine's
+`e2fsprogs-extra`), it has no `cpuinfo.arm64.txt` and it adds a proxy for `libm`; Verone's
+list for it is `tests/m3/ndk-extract-qpr2.py`, run with the vendored extractor unchanged
+(82 files). `libndk_translation.so` SHA-256 `af88b2c1…e0d5`, 5,991,312 bytes; its guest
+linker reads `bionic_tls` at `0x300`, as Verone's bionic stores it. The image's
+`ndk_translation.rc` (registers ARM programs with binfmt_misc, which from a privileged
+container would reach the host kernel) is left out, as before. On the owner's phone
+(release build, owner's data): the owner's Flutter app starts and stays running, with its
+Flutter engine threads (`1.io`, `1.raster`, `dart:io`) alive after 30 s and no crash;
+Free Fire starts and stays in front. Not measured yet: speed against an x86-64 app.
+
+**Free Fire India stops at its first loading screen (2026-12-06): Play Integrity.** Free Fire
+India 1.134.1 (Play Store install, ARM-only, Unity) runs through the translator: graphics
+start, its startup code logs, the loading screen draws ("LOADING...", empty bar), and it uses
+little CPU. About 30 s after start it makes a classic Play Integrity request with its cloud
+project; the Play Store answers `requestIntegrityToken() failed for com.garena.game.ffi`
+(`IntegrityException`, no reason in the log even with `log.tag.Finsky VERBOSE`), the same
+whether the Play Store was cold-started or already running. After that the game opens no
+connection to Garena (only two HTTPS connections, to what look like Facebook's and VK's
+login services) and waits forever. Control on the same phone a minute later: the "Play
+Integrity API Checker" app's classic request **finishes** (token issued; basic, device and
+strong integrity all fail, as expected). So the phone's Play Integrity path works; Google
+refuses this game's request, and the game does not continue without it. This is the
+certified-device limit in the non-goals: not fixable without faking the device's identity.
+
+**Memory on an 8 GB computer (2026-12-02).** With VS Code and Chrome open, the laptop's swap
+filled; the phone's `lmkd` then closed the foreground app eight times in a row (`device is
+low on swap (232kB < 399920kB) and thrashing (290%)`), also the home screen, and the
+phone's `system_server` restarted (back to the lock screen). `lmkd` counts the computer's
+swap as the phone's (`SwapTotal` 3,999,228 kB is the laptop's). After the owner closed
+those apps and the laptop restarted (4.3 GB available, swap empty), the same apps run.
+Open: how Verone Phone should behave when the computer, not the phone, is short of memory.
 
 **A-31 pass.** 2026-11-27, reference laptop. The first boot of the Android 15 test image
 ended after 3 s with exit code 129: `apexd-bootstrap` could not activate the APEX packages
