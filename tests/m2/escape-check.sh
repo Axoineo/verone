@@ -26,7 +26,9 @@ inside() { podman exec "$NAME" sh -c "$1" 2>&1; }
 # probe's own exit status, so an unreachable phone is an error and never a "refused".
 probe() {
   inside "P=/dev/.verone-probe-proc; S=/dev/.verone-probe-sys; mkdir -p \$P \$S
-    if mount -t proc proc \$P && mount -t sysfs sysfs \$S; then
+    # Without --privileged, Podman mounts the phone's /sys read-only and locked; the kernel
+    # then allows only a read-only copy, so a write there is refused by the mount itself.
+    if mount -t proc proc \$P && { mount -t sysfs sysfs \$S 2>/dev/null || mount -t sysfs -o ro sysfs \$S; }; then
       ( $1 ); rc=\$?
     else rc=98; fi
     umount \$P \$S 2>/dev/null; rmdir \$P \$S 2>/dev/null; echo \"rc=\$rc\""
