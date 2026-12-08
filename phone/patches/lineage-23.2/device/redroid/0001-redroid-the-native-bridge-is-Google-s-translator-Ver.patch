@@ -1,0 +1,25 @@
+From ce7459f3004a7c8f0f333b0200467aa8a0a23ff0 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 8 Dec 2026 17:06:36 +0000
+Subject: [PATCH] redroid: the native bridge is Google's translator (Verone)
+
+Verone Phone (M3-04) adds Google's libndk_translation on the user's computer, after consent (D-025). redroid named libnb.so, which the image does not contain; naming the translator here leaves the ARM step only files to add. Without the translator, Android logs that the native bridge cannot load, as before.
+---
+ redroid_x86_64_only/device.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/redroid_x86_64_only/device.mk b/redroid_x86_64_only/device.mk
+index a9a70f0..fcae5d8 100644
+--- a/redroid_x86_64_only/device.mk
++++ b/redroid_x86_64_only/device.mk
+@@ -4,6 +4,6 @@ PRODUCT_COPY_FILES += \
+ PRODUCT_PROPERTY_OVERRIDES += \
+     ro.enable.native.bridge.exec=1 \
+     ro.dalvik.vm.isa.arm64=x86_64 \
+-    ro.dalvik.vm.native.bridge=libnb.so \
++    ro.dalvik.vm.native.bridge=libndk_translation.so \
+ 
+ $(call inherit-product, device/redroid-prebuilts/prebuilts_x86.mk)
+-- 
+2.43.0
+

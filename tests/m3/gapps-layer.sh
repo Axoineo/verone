@@ -6,11 +6,13 @@
 #
 #   tests/m3/gapps-layer.sh ZIP [BASE_IMAGE]
 #
-# Builds verone-phone:16-m3-gapps from BASE_IMAGE (default verone-phone:16-m2).
+# Builds TAG (default verone-phone:16-m3-gapps) from BASE_IMAGE (default verone-phone:16-m2).
+# ENGINE=podman builds with Podman without root (M2-09), as Verone's first run will.
 set -euo pipefail
 ZIP="${1:?usage: gapps-layer.sh ZIP [BASE_IMAGE]}"
 BASE="${2:-verone-phone:16-m2}"
-TAG="verone-phone:16-m3-gapps"
+TAG="${TAG:-verone-phone:16-m3-gapps}"
+CT="${ENGINE:-docker}"
 WANT_SHA256="d21584055dbb657dfe22feb115fa7f42f9ae6dd4249e42384f81620b1b99d1b5"
 WORK="${M3_DIR:-$HOME/verone-m3}/layer-gapps"
 
@@ -25,11 +27,11 @@ bad=$(python3 -I "$(dirname "$0")/apk-certs.py" $(find "$WORK/files" -name '*.ap
       grep -vE '^ok \(v[23]\)|^NO v2/v3 SIGNATURE .*PrebuiltExchange3Google' || true)
 [ -z "$bad" ] || { echo "signature check failed:"; echo "$bad"; exit 1; }
 
-ENTRYPOINT=$(docker image inspect -f '{{json .Config.Entrypoint}}' "$BASE")
+ENTRYPOINT=$($CT image inspect -f '{{json .Config.Entrypoint}}' "$BASE")
 cat > "$WORK/Dockerfile" <<DOCKERFILE
 FROM $BASE
 COPY files/system /system
 ENTRYPOINT $ENTRYPOINT
 DOCKERFILE
-docker build -q -t "$TAG" "$WORK" >/dev/null
-echo "built $TAG ($(docker image inspect -f '{{.Size}}' "$TAG" | numfmt --to=iec))"
+$CT build -q -t "$TAG" "$WORK" >/dev/null
+echo "built $TAG ($($CT image inspect -f '{{.Size}}' "$TAG" | numfmt --to=iec))"
