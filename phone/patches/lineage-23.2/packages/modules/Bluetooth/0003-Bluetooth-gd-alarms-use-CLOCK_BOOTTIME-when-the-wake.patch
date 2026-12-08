@@ -1,0 +1,60 @@
+From 6d1936fb912bfbea84da3aff748c39c8c2d5a942 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 8 Dec 2026 12:04:14 +0000
+Subject: [PATCH] Bluetooth: gd alarms use CLOCK_BOOTTIME when the wake-up
+ clock is refused
+
+Change-Id: I28711be36dd8433ccd3013b41fe82122c32d08aa
+---
+ system/gd/os/linux_generic/alarm.cc           | 7 +++++++
+ system/gd/os/linux_generic/repeating_alarm.cc | 9 +++++++++
+ 2 files changed, 16 insertions(+)
+
+diff --git a/system/gd/os/linux_generic/alarm.cc b/system/gd/os/linux_generic/alarm.cc
+index 6f606a5..b7ed9ee 100644
+--- a/system/gd/os/linux_generic/alarm.cc
++++ b/system/gd/os/linux_generic/alarm.cc
+@@ -44,6 +44,13 @@ Alarm::Alarm(Thread* thread, bool isWakeAlarm)
+   int timerfd_flag = TFD_NONBLOCK;
+ 
+   fd_ = TIMERFD_CREATE(isWakeAlarm ? ALARM_CLOCK : CLOCK_BOOTTIME, timerfd_flag);
++  // Verone (M2-09): the wake-up clock (CLOCK_BOOTTIME_ALARM) needs CAP_WAKE_ALARM on the
++  // host, which a phone in a user namespace does not have; a container never sleeps, so
++  // CLOCK_BOOTTIME fires at the same times.
++  if (fd_ == -1 && errno == EPERM && isWakeAlarm) {
++    log::warn("wake-up clock refused; using CLOCK_BOOTTIME");
++    fd_ = TIMERFD_CREATE(CLOCK_BOOTTIME, timerfd_flag);
++  }
+ 
+   log::assert_that(fd_ != -1, "cannot create timerfd: {}", strerror(errno));
+ 
+diff --git a/system/gd/os/linux_generic/repeating_alarm.cc b/system/gd/os/linux_generic/repeating_alarm.cc
+index 3f2baf7..931247f 100644
+--- a/system/gd/os/linux_generic/repeating_alarm.cc
++++ b/system/gd/os/linux_generic/repeating_alarm.cc
+@@ -18,6 +18,8 @@
+ 
+ #include <bluetooth/log.h>
+ #include <sys/timerfd.h>
++
++#include <cerrno>
+ #include <unistd.h>
+ 
+ #include <cstring>
+@@ -38,6 +40,13 @@ using common::Closure;
+ 
+ RepeatingAlarm::RepeatingAlarm(Thread* thread)
+     : thread_(thread), fd_(TIMERFD_CREATE(ALARM_CLOCK, 0)) {
++  // Verone (M2-09): the wake-up clock (CLOCK_BOOTTIME_ALARM) needs CAP_WAKE_ALARM on the
++  // host, which a phone in a user namespace does not have; a container never sleeps, so
++  // CLOCK_BOOTTIME fires at the same times.
++  if (fd_ == -1 && errno == EPERM) {
++    log::warn("wake-up clock refused; using CLOCK_BOOTTIME");
++    fd_ = TIMERFD_CREATE(CLOCK_BOOTTIME, 0);
++  }
+   log::assert_that(fd_ != -1, "assert failed: fd_ != -1");
+ 
+   token_ = thread_->GetReactor()->Register(
+-- 
+2.43.0
+
