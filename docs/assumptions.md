@@ -775,6 +775,34 @@ software drawing), release build with the patches up to `frameworks/base/0004`.
 
 Still open for M2-09: the same on the owner's laptop (Arch, GPU), and the Bluetooth fix.
 
+**A-26 (M2-09 met on the owner's laptop too).** 2026-12-08, owner's laptop (Arch, kernel
+7.3.7-arch1-1, rootless Podman 6.2.1, Intel HD Graphics 530), the final M2-09 image
+(SHA-256 checked after the copy), `MODE=minimal` with Podman's default seccomp filter and
+`/dev/dri/renderD128`.
+
+- Bluetooth: after `packages/modules/Bluetooth/0001` (real-time priority) it still stopped
+  in its timers: `osi/src/alarm.cc` asks for a SCHED_FIFO timer thread (`0002`: retry with
+  a normal-priority thread) and `gd/os/linux_generic/alarm.cc` and `repeating_alarm.cc`
+  use `CLOCK_BOOTTIME_ALARM` (`0003`: `CLOCK_BOOTTIME` on EPERM). On the build machine the
+  Bluetooth process then runs, and the phone shows no crash of any kind over two minutes.
+- The owner widened their subordinate IDs (`alice:100000:200000` in `/etc/subuid` and
+  `/etc/subgid`, then `podman system migrate`); linger was already on.
+- Boot to `sys.boot_completed=1` in 31 s; the launcher in front; SurfaceFlinger draws with
+  the laptop's GPU ("Mesa Intel(R) HD Graphics 530 (SKL GT2), OpenGL ES 3.2").
+  Screenshot: `tests/m2/results/m2-09-home-rootless-laptop.png`. No crash of the system or
+  of apps; one native crash, the known `allocator@2.0-service` SIGFPE (FPE_INTDIV), which
+  the full-rights phone has too.
+- `tests/m2/escape-check.sh`: the phone's root is the owner's user (`0 1000 1`); the
+  sysrq trigger and the five host settings refused ("Permission denied"); power state and
+  wake lock refused (read-only `/sys`); `EXT4_IOC_SHUTDOWN` on the owner's `/home` refused
+  (EPERM, invalid flag, so harmless either way); the laptop's settings unchanged; the
+  phone still running.
+
+M2-09 is met: Verone Phone boots to its home screen without `--privileged`, and the host's
+kernel refuses every path that reached the laptop on 2026-11-30, on both test computers.
+What Verone itself must do with this (run phones this way, set up the IDs and linger) is
+M2-07's.
+
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
 | Part | Source | Licence that applies | What Verone may do |
