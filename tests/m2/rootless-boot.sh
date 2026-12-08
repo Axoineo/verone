@@ -11,7 +11,7 @@
 set -uo pipefail
 TAR="${1:?IMAGE_TAR}"; NAME="${2:?NAME}"; GPU="${3:-guest}"
 WORK="${WORK:-$HOME/verone-m209/$NAME}"
-IMG="verone-phone:$NAME"
+IMG="${IMG:-verone-phone:$NAME}"
 mkdir -p "$WORK"
 
 if ! podman image exists "$IMG"; then
@@ -30,21 +30,32 @@ if [ "$GPU" = host ]; then
   dev_args=(--device /dev/dri/renderD128)
 fi
 
-# --privileged here gives every capability inside the phone's own user namespace only;
-# outside, the phone's root is this user. pasta names the phone's interface eth0, which
-# Android's Ethernet service expects.
-podman run -d --name "$NAME" --privileged "${dev_args[@]}" \
+# MODE=privileged: --privileged, which here gives every capability inside the phone's own
+# user namespace only (outside, the phone's root is this user), and every device this user
+# can open. MODE=minimal: the same capabilities, but only the devices named here; the
+# system paths stay visible so Android can mount its own proc and sysfs. SECCOMP=default
+# keeps Podman's system call filter. pasta names the interface eth0, which Android's
+# Ethernet service expects.
+case "${MODE:-privileged}" in
+  privileged) run_args=(--privileged) ;;
+  minimal)    run_args=(--cap-add=ALL --security-opt unmask=ALL --device /dev/fuse)
+              [ "${SECCOMP:-unconfined}" = unconfined ] && run_args+=(--security-opt seccomp=unconfined) ;;
+  *) echo "MODE is privileged or minimal"; exit 1 ;;
+esac
+podman run -d --name "$NAME" "${run_args[@]}" "${dev_args[@]}" \
   --network pasta:-I,eth0 -v "$NAME-data:/data" -v "$WORK/kmsg.log:/dev/kmsg:rw" "$IMG" \
   androidboot.redroid_width=1080 androidboot.redroid_height=2400 androidboot.redroid_dpi=420 \
   androidboot.redroid_fps=60 "${gpu_args[@]}" >/dev/null || { echo "start failed"; exit 1; }
 
 # Android's own log (logcat) goes to $WORK/logcat.txt from the moment logd runs, because
 # crashes before boot completes leave no crash files behind.
-: > "$WORK/logcat.txt"
+: > "$WORK/logcat.txt"; rm -f "$WORK/logcat.pid"
 (for _ in $(seq 1 60); do
    podman exec "$NAME" getprop init.svc.logd 2>/dev/null | grep -q running && break; sleep 2
  done
- podman exec "$NAME" logcat -b all -v threadtime > "$WORK/logcat.txt" 2>&1) &
+ podman exec "$NAME" logcat -b all -v threadtime > "$WORK/logcat.txt" 2>&1 &
+ echo $! > "$WORK/logcat.pid"
+ wait) &
 
 SECONDS=0
 until [ "$(podman exec "$NAME" getprop sys.boot_completed 2>/dev/null)" = 1 ] || [ $SECONDS -ge "${BOOT_WAIT:-240}" ] ||
@@ -61,7 +72,7 @@ echo "[$NAME] system_server: $(podman exec "$NAME" pidof system_server >/dev/nul
 echo "== crashes in Android's log ($(wc -l < "$WORK/logcat.txt") lines in $WORK/logcat.txt)"
 grep -E "FATAL EXCEPTION|AndroidRuntime: (java|android|Caused by|	at )|Fatal signal|Abort message" "$WORK/logcat.txt" |
   sed -E 's/^.{31}//' | awk '!seen[$0]++' | head -24 | cut -c1-200
-# Stop recording (the phone keeps running for inspection); otherwise this script would wait
-# for the phone to stop.
-podman exec "$NAME" pkill -x logcat >/dev/null 2>&1
+# Stop recording from outside (the phone keeps running for inspection); otherwise this script
+# would wait for the phone to stop. Nothing is killed inside the phone.
+[ -s "$WORK/logcat.pid" ] && kill "$(cat "$WORK/logcat.pid")" 2>/dev/null
 wait

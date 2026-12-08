@@ -1,0 +1,32 @@
+From 0de8e6f7f1cc86e130c37923472706c93a0b6e83 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 8 Dec 2026 11:36:26 +0000
+Subject: [PATCH] Bluetooth: normal priority when real-time is refused
+
+Change-Id: I63892c3b6d973b88192c0353cdf578df420994e3
+---
+ system/common/message_loop_thread.cc | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/system/common/message_loop_thread.cc b/system/common/message_loop_thread.cc
+index fd61746..8cffcca 100644
+--- a/system/common/message_loop_thread.cc
++++ b/system/common/message_loop_thread.cc
+@@ -288,6 +288,14 @@ bool MessageLoopThread::EnableRealTimeScheduling() {
+   struct sched_param rt_params = {.sched_priority = kRealTimeFifoSchedulingPriority};
+   int rc = sched_setscheduler(linux_tid_, SCHED_FIFO, &rt_params);
+   if (rc != 0) {
++    // Verone (M2-09): without host rights (a user namespace) real-time scheduling needs
++    // CAP_SYS_NICE or an RLIMIT_RTPRIO on the host. Callers treat a failure as fatal, so a
++    // refusal keeps the thread at normal priority instead of stopping Bluetooth.
++    if (errno == EPERM) {
++      log::warn("SCHED_FIFO refused for thread {} ({}); it runs at normal priority", *this,
++                strerror(errno));
++      return true;
++    }
+     log::error("unable to set SCHED_FIFO priority {} for linux_tid {}, thread {}, error: {}",
+                kRealTimeFifoSchedulingPriority, linux_tid_, *this, strerror(errno));
+     return false;
+-- 
+2.43.0
+

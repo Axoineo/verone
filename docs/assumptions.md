@@ -733,6 +733,48 @@ the phone (sysrq, `/proc/sys/kernel`, `/sys/power`, host disk shutdown must all 
 then the owner's laptop (larger `/etc/subuid` range, `/dev/dri/renderD128`,
 `/dev/dma_heap/system`, and a `nice` limit so threads can keep their priorities).
 
+**A-26 (M2-09 met on the build machine): Verone Phone runs without host rights.**
+2026-12-08, build machine (Ubuntu 24.04, kernel 7.0.0-1018-gcp, rootless Podman 4.9.3,
+software drawing), release build with the patches up to `frameworks/base/0004`.
+
+- Boot: home screen (`com.android.launcher3`) after 10-14 s, `system_server` up with no
+  crash of the system or of apps over several minutes; only the Bluetooth app aborted
+  (real-time scheduling refused: `packages/modules/Bluetooth/0001`, building).
+  Screenshot: `tests/m2/results/m2-09-home-rootless.png`.
+- The phone's root is the build machine's own user: `uid_map` inside the phone is
+  `0 1001 1`, `1 165536 200000`.
+- Safety check, `tests/m2/escape-check.sh`, as root inside the phone through **fresh** proc
+  and sysfs mounts (the phone's stand-ins for `/proc/sysrq-trigger` and `/sys/power/state`
+  are not a protection, since the phone's root could unmount them): the sysrq trigger,
+  `kernel.sysrq`, `kernel.modprobe`, `kernel.core_pattern`, `vm.swappiness`,
+  `vm.overcommit_memory`, `/sys/power/state` and `/sys/power/wake_lock` all refused with
+  "Permission denied"; `EXT4_IOC_SHUTDOWN` on the phone's data folder refused with EPERM
+  (probed with an invalid flag, so nothing would have happened even if allowed); no host
+  disk is visible in the phone; the host's settings unchanged; nothing in the host's
+  kernel log; the phone still running afterwards.
+- What the phone needs (rootless Podman), tested by booting without `--privileged`:
+  `--cap-add=ALL` (inside its own user namespace only), `--security-opt unmask=ALL` (so
+  Android can mount its own proc and sysfs), `--device /dev/fuse` (plus
+  `/dev/dri/renderD128` where there is a GPU), `--network pasta:-I,eth0`, a Podman volume
+  for `/data`. Podman's default seccomp filter can stay on: no `SIGSYS`, and the same
+  refusals as without it. `tests/m2/rootless-boot.sh MODE=minimal`.
+- What the computer needs: 100,000 or more subordinate IDs for the user (Android's
+  isolated processes use 90000-99999; the build machine now has 200,000); binder in the
+  kernel; and **linger** for the user (`loginctl enable-linger`). Without linger the system
+  stops the user's containers when their last session ends: every service in the phone
+  got SIGTERM and init restarted the phone (`reboot,vold-failed`) at the moment the SSH
+  session closed.
+- Known costs without host rights: threads keep the default priority (raising one needs
+  `CAP_SYS_NICE` or an `RLIMIT_NICE` on the host; Android logs a warning each time);
+  real-time scheduling is refused (audio and Bluetooth threads run at normal priority);
+  `odrefresh` cannot label its staging folder, so boot classes are not precompiled; no BPF
+  (D-027).
+- Patches for M2-09: `system/apex/0001`, `system/core/0008`-`0011`,
+  `frameworks/base/0003`-`0004`, `packages/modules/Connectivity/0005`-`0009`,
+  `packages/modules/Bluetooth/0001`, and the APEX unpacking step in `phone/build.sh`.
+
+Still open for M2-09: the same on the owner's laptop (Arch, GPU), and the Bluetooth fix.
+
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
 | Part | Source | Licence that applies | What Verone may do |
