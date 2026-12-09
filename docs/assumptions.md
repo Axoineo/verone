@@ -1042,6 +1042,29 @@ parsed GSF 14 (Android's package cache), and Podman reuses an earlier layer with
 content, and with it the earlier date, so that layer is built with `--no-cache` when it
 is needed.
 
+**A-28 and A-30 (D-028): Google's own image holds current Google apps and the
+translator.** 2026-12-09, owner's laptop. Google's emulator image with Google Play for
+Android 16 QPR2, `x86_64-36.1_r04.zip` (2,001,299,692 bytes), matched the size and SHA-1 in
+Google's repository index. `tests/m3/playstore-inspect.py` read it without unpacking it
+(its partitions are EROFS):
+
+- `product/priv-app/Phonesky` (Play Store 47.9.30), signed `f0fd6c5b…`, Google's
+  well-known certificate.
+- `product/priv-app/PrebuiltGmsCore` (Google Play services 25.34.34, 2025, not 2022),
+  signed `5f239127…`, the end of the rotation chain that Play's own Google Play services
+  updates carry (A-30, M3-02), so Play can keep it current.
+- `system_ext/priv-app/GoogleServicesFramework` (GSF 16), signed `7ce83c1b…`.
+- 22 `libndk_translation*` files in `system/lib64`: the ARM translator (D-025) as in the
+  Google APIs image, so one download gives both.
+- No Google setup wizard: only the emulator's own setup apps (`GoogleSdkSetup`,
+  `PartnerSetupPrebuilt`, `GoogleOneTimeInitializer`, `GoogleRestorePrebuilt`). The new
+  route signs in from the Play Store or Settings instead.
+
+The Google APIs image of the same release carries the same Google Play services version,
+but signed with another key (`8fd4a0e7…`, "com_google_android_gms-rotation-2024") and
+without the Play Store, so Play could not update it. Not yet tested: whether this Google
+Play services gets a Google ID on Verone Phone, which closes the entry above.
+
 **A-25/M2-08 (open, 2026-12-01): video in apps broke with the 64-bit-only switch.** In the
 YouTube app on the release build, videos show green horizontal stripes over a smeared
 picture (GPU host mode, `ro.hardware.gralloc=gbm`, minigbm) or stay black (guest mode,
