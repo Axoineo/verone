@@ -26,7 +26,7 @@ the design is changed.
 | A-12 | Kernel binder support is available, built in or as a module, on current Ubuntu LTS, Debian stable, Fedora and Arch. | Phase 1 | yes | **pass** 2026-11-15 (by inspection) |
 | A-13 | The phone's screen can be shown inside the Tauri app window with acceptable latency. | M4 | yes | untested |
 | A-14 | adb can be reached without publishing any port, fast enough for screen streaming. | Phase 1 | no | **pass** 2026-11-15 |
-| A-15 | With Google apps added, a fresh phone starts with the standard first-boot setup wizard. | M3 | no | **fail** 2026-11-15 |
+| A-15 | With Google apps added, a fresh phone starts with the standard first-boot setup wizard. | M3 | no | **pass** 2026-12-09 (LineageOS 23.2 with MindTheGapps and one Verone file; fail on redroid's AOSP image 2026-11-15) |
 | A-16 | The computer's webcam can be presented to Android as its camera on the container engine with a prebuilt image. | M5 | no | untested |
 | A-17 | The Android Emulator runs an Android 14 x86-64 image without Google apps on the owner's laptop, and its `adb` works for the benchmark checks. | Benchmark | no | **pass** 2026-11-16 |
 | A-18 | Cuttlefish runs Android 14 on the owner's laptop (8 GB RAM) on Arch Linux. Google documents Debian-based hosts and heavy memory use, so a fail here is likely; the alternative is a borrowed or rented larger machine. | Benchmark | no | untested |
@@ -39,7 +39,7 @@ the design is changed.
 | A-25 | Most of the lag on the reference laptop comes from the video path between phone and window, not from Android's own drawing. | M4 | yes | **pass** 2026-11-27 (Android draws fast; a 30 Hz screen setting and software video compression caused the lag) |
 | A-26 | The newest stable LineageOS builds for an x86-64 redroid-style container target with adapted redroid patches. | M2 | yes | untested |
 | A-27 | A modem simulator from AOSP (candidate: the one Cuttlefish uses) runs with the container engine, so the phone has a working modem without a fake carrier. | later | no | untested (M1: a modem is not needed for Google Play to see a phone) |
-| A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens. Google's setup wizard failed on redroid's AOSP image (A-15). | M3 | yes | untested |
+| A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens. Google's setup wizard failed on redroid's AOSP image (A-15). | M3 | yes | **partial** 2026-12-09 (all three work with a current Google Play services; MindTheGapps' 2022 version gets no Google ID) |
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 | yes | untested |
 | A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). On 2026-11-25 none was published for Android 16 or 17. | M3 | yes | untested |
 | A-31 | Android 15 and newer boot in the container engine only when the host's kernel has loop devices and device-mapper available (modules `loop` and `dm_mod`). Verone's host check and first run must load them. | M2 | yes | **pass** 2026-11-27 (fails without, boots with) |
@@ -229,6 +229,29 @@ order of cost: (1) try a permissions file added to the local image; (2) Verone's
 desktop app provides its own first-run steps (language, optional Google sign-in,
 screen lock) and starts Android already provisioned; (3) solve it in Verone's own
 image in Phase 5.
+
+**A-15 pass (M3-04).** 2026-12-09, owner's laptop: a fresh release phone without host
+rights (M2-09), LineageOS 23.2 with the Google layer (`tests/m3/gapps-layer.sh`). Google's
+setup wizard runs, with LineageOS's own steps inside it (LineageOS's setup app is the
+partner app that adds them). One fix was needed:
+
+- **A crash loop with two step managers.** Each setup screen asks a step manager for the
+  next one (`com.android.wizard.NEXT`). On a phone with encrypted storage only Google's
+  wizard can start at first boot (it runs before the storage is unlocked), and LineageOS's
+  setup then switches its own start off. Verone Phone's storage is not encrypted, so
+  LineageOS's first screen, which has the higher home priority (9, Google's 5), started
+  first and switched its own step manager on. At the first LineageOS step Android then
+  asked which of the two to use, and with LineageOS's chosen ("Always") the setup stopped
+  in a crash loop ("Something went wrong"). Fix, in the Google layer:
+  `/system/etc/sysconfig/verone-google-setup.xml`, Android's component overrides, which
+  switch LineageOS's first screen and step manager off by default, as on a phone with
+  encrypted storage. A phone without Google's apps keeps LineageOS's setup.
+- Checked on a fresh phone with the new layer: the first screens are Google's
+  (`SetupWizardActivity`, then `WelcomeActivity`), home resolves to Google's wizard,
+  LineageOS's first screen never starts, and only Google's step manager answers
+  `com.android.wizard.NEXT`; no crashes. The rest of the setup was checked on the owner's
+  test phone, where LineageOS's step manager had been switched off by hand after the crash
+  loop: the owner went through it to the home screen.
 
 **A-17 pass.** 2026-11-16, owner's laptop: Arch Linux, kernel 7.3.4-arch1-2, Intel Core
 i5-6500T, 7.6 GB RAM, `/dev/kvm` usable. Benchmark task BM-01.
@@ -791,7 +814,8 @@ Still open for M2-09: the same on the owner's laptop (Arch, GPU), and the Blueto
   the laptop's GPU ("Mesa Intel(R) HD Graphics 530 (SKL GT2), OpenGL ES 3.2").
   Screenshot: `tests/m2/results/m2-09-home-rootless-laptop.png`. No crash of the system or
   of apps; one native crash, the known `allocator@2.0-service` SIGFPE (FPE_INTDIV), which
-  the full-rights phone has too.
+  the full-rights phone has too (found on 2026-12-09 to restart Android's Java framework at
+  every start; fixed, see "The phone restarted itself" below).
 - `tests/m2/escape-check.sh`: the phone's root is the owner's user (`0 1000 1`); the
   sysrq trigger and the five host settings refused ("Permission denied"); power state and
   wake lock refused (read-only `/sys`); `EXT4_IOC_SHUTDOWN` on the owner's `/home` refused
@@ -802,6 +826,109 @@ M2-09 is met: Verone Phone boots to its home screen without `--privileged`, and 
 kernel refuses every path that reached the laptop on 2026-11-30, on both test computers.
 What Verone itself must do with this (run phones this way, set up the IDs and linger) is
 M2-07's.
+
+**A-26 (M2-09, four failures found by M3-04).** 2026-12-08 and 09, owner's laptop and
+build machine. The first fresh phone without host rights with Google's apps on it (M3-04)
+lost Android's system process 18 times in its first minutes and never recovered. Two
+causes:
+
+- **Network stack.** Once Google Play services is online, the network stack's data-stall
+  check (`TcpSocketTracker`, on by default through `ignore_tcp_info_for_blocked_uids`)
+  asks for each app's sockets whether that app's networking is blocked, which reads the
+  BPF configuration map. Without BPF (D-027) the maps are kept in each process's memory,
+  so outside `system_server` they are empty: `BpfNetMapsUtils.getUidNetworkingBlockedReasons`
+  got no entry (`NullPointerException`), the network stack's process died, and
+  `system_server` stops on purpose when that happens ("Lost network stack"). Fix,
+  `packages/modules/Connectivity/0010`: a missing entry reads as zero, as the kernel's
+  array map would give. Nothing is blocked, which is also what happens without BPF.
+- **No recovery after any restart of the system process.** apexd is started on demand;
+  when it starts again it rebuilds its list of active APEXes from `/proc/mounts` and only
+  understands loop and device-mapper mounts, not the bind mounts of the unpacked APEXes
+  (M2-09): "Can't resolve /dev/block/overlay", 0 packages restored. The restarted
+  `system_server` then finds no permission controller ("There must be exactly one
+  permissions manager; found []") and stops again, in a loop until the phone itself is
+  restarted. Reproduced on the build machine without Google's apps by stopping
+  `system_server` once: 28 crashes in two minutes. Fix, `system/apex/0002`: such a mount
+  is traced back to its pre-installed file, as apexd recorded it at boot. With it: 36
+  packages restored, the system process back within 10 s, no further crash.
+
+The same phone then showed nothing in Verone's window (scrcpy: "Could not create default
+video encoder for h264"):
+
+- **No media codecs.** Without host rights the phone has neither a dma-buf heap nor ION
+  (on the laptop `/dev/dma_heap/system` belongs to root alone), and redroid then leaves
+  Codec2 off (`redroid.c2.sh`). The 64-bit phone has no OMX codecs, so it had no codecs
+  at all: no screen for the window, and no video in apps. Giving Codec2 gralloc buffers
+  for its linear memory instead (pool `BLOB`) crashed redroid's prebuilt `gralloc.gbm.so`
+  with the known SIGFPE: `gralloc_gbm_bo_create` divides by the bytes per pixel, which it
+  has as zero for that format (the SIGFPE at boot is the same division). Fix,
+  `frameworks/av/0002`: Codec2's linear buffers use shared memory (memfd) when neither
+  device is usable, since the software codecs only map them; `hardware/redroid/c2/0001`:
+  Codec2 is on for every phone. Result on the owner's laptop, 2026-12-09, laptop
+  settings unchanged: scrcpy records the screen in H.264 at 1080×2400 (the codec process
+  holds its buffers as `memfd:c2-linear`), and a clip recorded in the phone plays in its
+  gallery app (`c2.android.avc.decoder`).
+
+Once set up (2026-12-09), the same phone's apps had no internet, and the Play Store
+showed an error:
+
+- **No network for apps.** On LineageOS 23.2 the default network's own routing rule
+  admits system processes only. Apps reach it through per-app rules: LineageOS's network
+  firewall (which can cut single apps off) adds one rule for all of them, for UIDs 0 to
+  2147483647. The phone's user namespace maps only UIDs 0-200000 (`uid_map`: `0 1000 1`,
+  `1 100000 200000`), and the kernel refuses a rule whose UID range names a UID the
+  namespace does not map (`EINVAL`): "failed to add users on interface eth0 of netId 100"
+  at every start. Only system processes and Google Play services (which has a rule for
+  its own UID) could connect. Fix, `system/netd/0003`: netd's rules name only the UIDs
+  that the namespace maps from 0 (read from `/proc/self/uid_map`), and a rule for none
+  of them is left out; without a user namespace nothing changes. Result on the owner's
+  laptop: with the same rules added by hand, the Play Store worked and the owner's checks
+  passed; with the fix, netd adds them by itself (`uidrange 0-200000`), and the phone's
+  shell gets "204 No Content" from Google's connectivity check
+  (`tests/m3/first-run.sh report`), against "Network is unreachable" with them removed.
+
+M2-09's tests missed all four: no app held connections while the data-stall check ran,
+nothing made the system process restart, no test used a codec, and none used the network
+from an app or the shell. M2-09 now takes 20 changes to Android plus the APEX unpacking
+step.
+
+Also seen (2026-12-09), for M2-07: `podman stop` does not stop the phone. Android's init
+listens for the stop signal only when it lacks `CAP_SYS_BOOT`, and inside its own user
+namespace it has it (`--cap-add=ALL`), so the signal is ignored and Podman kills the
+phone after its timeout. Android's own Power off (the power menu) ends it cleanly within
+a second (exit 130). Verone must stop phones through Android's shutdown.
+
+Also seen (2026-12-09), for M2-07: **the phone has no IPv6**, while the laptop has. Podman
+starts pasta with `--config-net`, so pasta sets the phone's addresses itself and, by
+design, answers no router solicitations (pasta's `conf.c`: `if (c->pasta_conf_ns)
+c->no_ra = 1;`). Android clears the interface's addresses when its network setup starts,
+keeps IPv4 from redroid's static configuration (which also fixes the DNS server at
+8.8.8.8) and waits for a router advertisement that never comes: 11 solicitations, 0
+advertisements. A phone on the same Wi-Fi gets IPv6 and the network's DNS. For M2-07:
+attach pasta without `--config-net`, so that Android configures the phone as on Wi-Fi.
+
+**The phone restarted itself (M3-04, 2026-12-09); the start-up crash was the same bug.**
+About 30 minutes into the owner's checks, Android's whole Java framework restarted: the
+graphics allocator (`allocator@2.0-service`) died of SIGFPE, and init's restart chain
+took SurfaceFlinger, zygote, `system_server`, netd and the media services with it, which
+also ended the Play Store's downloads. Cause, from the crash records and the machine code
+of redroid's prebuilt `gralloc.gbm.so`: `gralloc_gbm_bo_create` divides the new buffer's
+row pitch by the format's bytes per pixel, which gbm_gralloc has only for RGBA, RGBX and
+BGRA 8888, RGB 888 and 565, YV12, NV16, NV21, YUY2, RGBA FP16 and RGBA 1010102; every
+other format divides by zero. The software video decoders (`media.swcodec`) ask whether
+10-bit `YCBCR_P010` is supported, and with mapper 2.0 `AHardwareBuffer_isSupported`
+answers by allocating a 4×4 test buffer. Every crash record since that morning has that
+buffer (4×4, format 54): the "known" SIGFPE at start was this, so every start restarted
+the Java framework once, unnoticed, and so did any app that later started such a
+decoder. Fix, `hardware/interfaces/0001`: when the loaded gralloc module is gbm_gralloc,
+Android's allocator answers "unsupported" for the formats it has no bytes per pixel for;
+each of them crashed the allocator before. Result on the owner's laptop: no crash at
+start, one start of the system process, and the decoders' question gets "unsupported"
+(`Failed to allocate (4 x 4) … format 54 …: 7`). Then the owner installed YouTube from the
+Play Store and watched videos in it for three minutes (H.264, `c2.android.avc.decoder`
+drawing to the screen): from its start at 12:33 to the final checks at 14:20 the phone
+had no restart, no crash record and no new crash file, and the allocator, SurfaceFlinger
+and `system_server` kept the processes they started with.
 
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
@@ -897,6 +1024,23 @@ apps that require Play Integrity (Google Pay, many banking apps, some games, Cha
 app login) do not work on Verone; their websites do. ChatGPT's Google login had worked
 in an earlier test while GmsCore was still the 2022 version, which probably did not
 offer the check at all. The release build stays: it is what users must get anyway.
+
+**A-28 (M3-04, open): a fresh phone gets no Google ID from MindTheGapps' Google Play
+services.** 2026-12-08, owner's laptop: release build without host rights (M2-09),
+MindTheGapps 16 with GSF 14 and the translator, built and started by
+`tests/m3/first-run.sh`. Google Play services 22.21.16 sends its check-in and logs a
+failed response 0.1 s later (`CheckinTask:SentRequest`, then
+`CheckinTask:ReceivedFailedResponse`), at every retry, so the phone never gets a Google
+ID and there is nothing to register: step 4 of M4's "Set up Google" cannot start. The same
+phone with the current version (26.45.31, the files kept on 2026-11-30) checked in within
+5 s, and its ID appeared at once. The same package did check in on 2026-11-30 (M3-02,
+test build with full rights). Not known yet: whether Google's server now refuses the 2022
+version, or what else differs. Either way, M4 needs a current Google Play services that
+the user's own computer downloads (Verone may not ship it, D-008). Two lessons for the
+GSF 16 step, already in `first-run.sh`: its file must be dated after the phone first
+parsed GSF 14 (Android's package cache), and Podman reuses an earlier layer with the same
+content, and with it the earlier date, so that layer is built with `--no-cache` when it
+is needed.
 
 **A-25/M2-08 (open, 2026-12-01): video in apps broke with the 64-bit-only switch.** In the
 YouTube app on the release build, videos show green horizontal stripes over a smeared

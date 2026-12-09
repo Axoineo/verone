@@ -1,0 +1,90 @@
+From 0378eb716af2fce0ecdc8cc3c258cb135abaca5d Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 8 Dec 2026 18:15:19 +0000
+Subject: [PATCH] apexd: find unpacked APEXes again when apexd restarts
+ (Verone)
+
+Change-Id: Ic7581629b2be68718b48bf04810cb1bc95b7c134
+---
+ apexd/apex_database.cpp | 44 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 44 insertions(+)
+
+diff --git a/apexd/apex_database.cpp b/apexd/apex_database.cpp
+index 814ae7c..402f243 100644
+--- a/apexd/apex_database.cpp
++++ b/apexd/apex_database.cpp
+@@ -16,6 +16,8 @@
+ 
+ #include "apex_database.h"
+ 
++#include <sys/stat.h>
++
+ #include <android-base/file.h>
+ #include <android-base/logging.h>
+ #include <android-base/parseint.h>
+@@ -31,6 +33,7 @@
+ 
+ #include "apex_constants.h"
+ #include "apex_file.h"
++#include "apex_file_repository.h"
+ #include "apexd_utils.h"
+ #include "string_log.h"
+ 
+@@ -242,6 +245,41 @@ Result<MountedApexData> ResolveMountInfo(const BlockDevice& block,
+   return result;
+ }
+ 
++// Verone (M2-09): an APEX shipped unpacked in the image (apexd.cpp,
++// UnpackedApexDir) is bind-mounted from <partition>/apex-unpacked/<file name
++// without .apex>, with no loop or dm device behind it. apexd is a lazy service:
++// when it starts again after boot (system_server asks for it after a restart),
++// such a mount is traced back to its pre-installed file, as MountPackageImpl
++// recorded it at boot. Without this the database stays empty and system_server
++// finds no APEX packages ("There must be exactly one permissions manager").
++Result<MountedApexData> ResolveUnpackedMount(const std::string& mount_point) {
++  auto [package, version] = ParseMountPoint(mount_point);
++  auto apex = ApexFileRepository::GetInstance().GetPreInstalledApex(package);
++  if (!apex.has_value()) {
++    return Error() << "No pre-installed APEX for " << mount_point;
++  }
++  const std::string& path = apex->get().GetPath();
++  std::string name = android::base::Basename(path);
++  if (!android::base::EndsWith(name, kApexPackageSuffix)) {
++    return Error() << path << " is not an APEX file";
++  }
++  name.resize(name.size() - std::string(kApexPackageSuffix).size());
++  const std::string dir =
++      android::base::Dirname(android::base::Dirname(path)) + "/apex-unpacked/" +
++      name;
++  struct stat st;
++  if (stat(dir.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) {
++    return Error() << mount_point << " is not backed by an unpacked APEX";
++  }
++  if (apex->get().GetManifest().version() != version) {
++    return Error() << mount_point << " does not match " << path;
++  }
++  MountedApexData result;
++  result.full_path = path;
++  result.mount_point = mount_point;
++  return result;
++}
++
+ }  // namespace
+ 
+ // Parses active APEX mounts from /proc/mounts and populates the DB.
+@@ -283,6 +321,12 @@ void MountedApexDatabase::PopulateFromMounts()
+       continue;
+     }
+     auto mount_data = ResolveMountInfo(BlockDevice(block), mount_point);
++    if (!mount_data.ok()) {
++      // Verone (M2-09): see ResolveUnpackedMount.
++      if (auto unpacked = ResolveUnpackedMount(mount_point); unpacked.ok()) {
++        mount_data = std::move(unpacked);
++      }
++    }
+     if (!mount_data.ok()) {
+       LOG(WARNING) << "Can't resolve mount info " << mount_data.error();
+       continue;
+-- 
+2.43.0
+

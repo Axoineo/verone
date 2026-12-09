@@ -1,0 +1,88 @@
+From b96adda9e17e08f877b3f56a7af2822f9dd811ac Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Wed, 9 Dec 2026 12:21:01 +0530
+Subject: [PATCH] allocator passthrough: refuse formats gbm_gralloc cannot
+ allocate
+
+redroid's prebuilt gbm_gralloc divides a new buffer's row pitch by the
+format's bytes per pixel, which it has as zero for every format it does
+not know. The allocator dies of SIGFPE, and init's restart chain takes
+SurfaceFlinger and the whole Java framework with it. The software video
+decoders ask whether YCBCR_P010 is supported, and with mapper 2.0
+AHardwareBuffer_isSupported answers that with a 4x4 test allocation: the
+phone restarted at every start and whenever an app started such a
+decoder.
+
+When the gralloc0 module is gbm_gralloc, return UNSUPPORTED for the
+formats it has no bytes per pixel for. Each of them crashed the
+allocator before.
+
+Change-Id: I641214688bf100f48ad23307450284f723c8f105
+---
+ .../allocator-passthrough/2.0/Gralloc0Hal.h   | 35 +++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+
+diff --git a/graphics/allocator/2.0/utils/passthrough/include/allocator-passthrough/2.0/Gralloc0Hal.h b/graphics/allocator/2.0/utils/passthrough/include/allocator-passthrough/2.0/Gralloc0Hal.h
+index 6c179be..37093c3 100644
+--- a/graphics/allocator/2.0/utils/passthrough/include/allocator-passthrough/2.0/Gralloc0Hal.h
++++ b/graphics/allocator/2.0/utils/passthrough/include/allocator-passthrough/2.0/Gralloc0Hal.h
+@@ -58,6 +58,8 @@ class Gralloc0HalImpl : public Hal {
+             return false;
+         }
+ 
++        // Verone: see gbmGrallocKnowsFormat.
++        mGbmGralloc = module->name != nullptr && strcmp(module->name, "GBM Memory Allocator") == 0;
+         return true;
+     }
+ 
+@@ -130,6 +132,10 @@ class Gralloc0HalImpl : public Hal {
+             return Error::BAD_VALUE;
+         }
+ 
++        if (mGbmGralloc && !gbmGrallocKnowsFormat(static_cast<int32_t>(info.format))) {
++            return Error::UNSUPPORTED;
++        }
++
+         const native_handle_t* buffer = nullptr;
+         int stride = 0;
+         int result = mDevice->alloc(mDevice, info.width, info.height, static_cast<int>(info.format),
+@@ -146,7 +152,36 @@ class Gralloc0HalImpl : public Hal {
+         }
+     }
+ 
++    // Verone: redroid's prebuilt gbm_gralloc ("GBM Memory Allocator") divides a new buffer's
++    // row pitch by the format's bytes per pixel, which it has as zero for every format not
++    // listed here (gralloc_gbm_get_bpp). The allocator then dies of SIGFPE, and init's restart
++    // chain takes SurfaceFlinger and the whole Java framework with it: the phone restarts.
++    // When the mapper cannot answer a format query, AHardwareBuffer_isSupported allocates a
++    // 4x4 test buffer, so a video decoder asking whether 10-bit YCBCR_P010 works restarted the
++    // phone at every start and whenever an app started such a decoder. Those formats are
++    // unsupported instead, as on any device whose gralloc does not offer them. The list is the
++    // formats with a bytes-per-pixel value in redroid's x86_64 prebuilt (checked 2026-12-09).
++    static bool gbmGrallocKnowsFormat(int32_t format) {
++        switch (format) {
++            case HAL_PIXEL_FORMAT_RGBA_8888:
++            case HAL_PIXEL_FORMAT_RGBX_8888:
++            case HAL_PIXEL_FORMAT_RGB_888:
++            case HAL_PIXEL_FORMAT_RGB_565:
++            case HAL_PIXEL_FORMAT_BGRA_8888:
++            case HAL_PIXEL_FORMAT_YCBCR_422_SP:
++            case HAL_PIXEL_FORMAT_YCRCB_420_SP:
++            case HAL_PIXEL_FORMAT_YCBCR_422_I:
++            case HAL_PIXEL_FORMAT_RGBA_FP16:
++            case HAL_PIXEL_FORMAT_RGBA_1010102:
++            case HAL_PIXEL_FORMAT_YV12:
++                return true;
++            default:
++                return false;
++        }
++    }
++
+     alloc_device_t* mDevice = nullptr;
++    bool mGbmGralloc = false;
+ };
+ 
+ }  // namespace detail
+-- 
+2.56.1
+

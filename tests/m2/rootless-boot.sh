@@ -7,6 +7,9 @@
 # GPU: "host" passes /dev/dri/renderD128 (laptop); anything else uses software drawing
 # (build machine). Init's log goes to $WORK/kmsg.log: a plain file bound over /dev/kmsg,
 # because a container without host rights cannot use the kernel's log.
+# KEEP_DATA=1 keeps the phone's data volume, for a restart on a new image (M3-04's
+# "Set up Google" does this after updating Google Play services). ADB=127.0.0.1:PORT
+# publishes the phone's adb port there, and only there, for the window (scrcpy).
 # Nothing here uses sudo.
 set -uo pipefail
 TAR="${1:?IMAGE_TAR}"; NAME="${2:?NAME}"; GPU="${3:-guest}"
@@ -18,10 +21,14 @@ if ! podman image exists "$IMG"; then
   lz4 -dc "$TAR" | podman import -q -c 'ENTRYPOINT ["/init", "androidboot.hardware=redroid"]' - "$IMG" >/dev/null ||
     { echo "import failed"; exit 1; }
 fi
-podman rm -f "$NAME" >/dev/null 2>&1
-podman volume rm -f "$NAME-data" >/dev/null 2>&1
-podman volume create "$NAME-data" >/dev/null
+podman rm -f -t 10 "$NAME" >/dev/null 2>&1
+if [ "${KEEP_DATA:-0}" != 1 ]; then
+  podman volume rm -f "$NAME-data" >/dev/null 2>&1
+  podman volume create "$NAME-data" >/dev/null
+fi
 : > "$WORK/kmsg.log"
+port_args=()
+[ -n "${ADB:-}" ] && port_args=(-p "$ADB:5555")
 
 gpu_args=(androidboot.redroid_gpu_mode=guest)
 dev_args=()
@@ -42,7 +49,7 @@ case "${MODE:-privileged}" in
               [ "${SECCOMP:-unconfined}" = unconfined ] && run_args+=(--security-opt seccomp=unconfined) ;;
   *) echo "MODE is privileged or minimal"; exit 1 ;;
 esac
-podman run -d --name "$NAME" "${run_args[@]}" "${dev_args[@]}" \
+podman run -d --name "$NAME" "${run_args[@]}" "${dev_args[@]}" "${port_args[@]}" \
   --network pasta:-I,eth0 -v "$NAME-data:/data" -v "$WORK/kmsg.log:/dev/kmsg:rw" "$IMG" \
   androidboot.redroid_width=1080 androidboot.redroid_height=2400 androidboot.redroid_dpi=420 \
   androidboot.redroid_fps=60 "${gpu_args[@]}" >/dev/null || { echo "start failed"; exit 1; }

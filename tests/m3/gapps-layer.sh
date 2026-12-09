@@ -6,11 +6,13 @@
 #
 #   tests/m3/gapps-layer.sh ZIP [BASE_IMAGE]
 #
-# Builds verone-phone:16-m3-gapps from BASE_IMAGE (default verone-phone:16-m2).
+# Builds TAG (default verone-phone:16-m3-gapps) from BASE_IMAGE (default verone-phone:16-m2).
+# ENGINE=podman builds with Podman without root (M2-09), as Verone's first run will.
 set -euo pipefail
 ZIP="${1:?usage: gapps-layer.sh ZIP [BASE_IMAGE]}"
 BASE="${2:-verone-phone:16-m2}"
-TAG="verone-phone:16-m3-gapps"
+TAG="${TAG:-verone-phone:16-m3-gapps}"
+CT="${ENGINE:-docker}"
 WANT_SHA256="d21584055dbb657dfe22feb115fa7f42f9ae6dd4249e42384f81620b1b99d1b5"
 WORK="${M3_DIR:-$HOME/verone-m3}/layer-gapps"
 
@@ -25,11 +27,31 @@ bad=$(python3 -I "$(dirname "$0")/apk-certs.py" $(find "$WORK/files" -name '*.ap
       grep -vE '^ok \(v[23]\)|^NO v2/v3 SIGNATURE .*PrebuiltExchange3Google' || true)
 [ -z "$bad" ] || { echo "signature check failed:"; echo "$bad"; exit 1; }
 
-ENTRYPOINT=$(docker image inspect -f '{{json .Config.Entrypoint}}' "$BASE")
+# One setup wizard (A-15, M3-04). With Google's apps, Google's setup wizard runs the first
+# boot and shows LineageOS's own steps inside it (LineageOS's partner script). A phone with
+# encrypted storage gets there by itself: its first screen starts before the storage is
+# unlocked, when only Google's wizard (direct-boot aware) can start, and LineageOS's setup
+# then switches its own start off. Verone Phone's storage is not encrypted, so LineageOS's
+# setup (higher priority) starts first and switches on its own step manager; at the first
+# LineageOS step Android asks which of the two step managers to use, and the wrong choice
+# stops the setup in a crash loop. Android's component overrides switch both off by default.
+mkdir -p "$WORK/files/system/etc/sysconfig"
+cat > "$WORK/files/system/etc/sysconfig/verone-google-setup.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verone: Google's setup wizard is the only one when Google's apps are added. -->
+<config>
+    <component-override package="org.lineageos.setupwizard">
+        <component class=".SetupWizardActivity" enabled="false" />
+        <component class=".wizardmanager.WizardManager" enabled="false" />
+    </component-override>
+</config>
+XML
+
+ENTRYPOINT=$($CT image inspect -f '{{json .Config.Entrypoint}}' "$BASE")
 cat > "$WORK/Dockerfile" <<DOCKERFILE
 FROM $BASE
 COPY files/system /system
 ENTRYPOINT $ENTRYPOINT
 DOCKERFILE
-docker build -q -t "$TAG" "$WORK" >/dev/null
-echo "built $TAG ($(docker image inspect -f '{{.Size}}' "$TAG" | numfmt --to=iec))"
+$CT build -q -t "$TAG" "$WORK" >/dev/null
+echo "built $TAG ($($CT image inspect -f '{{.Size}}' "$TAG" | numfmt --to=iec))"

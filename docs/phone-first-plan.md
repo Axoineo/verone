@@ -109,6 +109,12 @@ compression, because the phone and the window are on the same computer; or, beca
 build the system ourselves, let it hand finished frames straight to the window, as
 Waydroid does.
 
+**Found in M3-04 (2026-12-09):** the phone compresses its picture in software at its full
+size (1080×2400) even when the window shows it much smaller. On the owner's laptop that
+took up to 1.6 processor cores, and the owner found the window laggy. Asked for at the
+window's size (scrcpy's `--max-size 800` on the laptop's 768-pixel-high screen: 360×800),
+it is a ninth of the pixels. M4's window asks for the picture at its own size.
+
 ### 3. A bridge to the computer, behind permissions
 
 **What:** a small Verone app inside the phone and the desktop app outside, connected by a
@@ -156,6 +162,85 @@ page (D-005).
   open source (Google's `libndk_translation`, Intel's `libhoudini`), so under D-008 Verone
   could only fetch one on the user's computer after consent. Part of M3, next to Google's
   apps (A-32).
+
+#### "Set up Google" and "Add ARM apps": the exact steps (M3-04, 2026-12-08)
+
+Everything below runs on the user's computer, in Verone's first run, and was proven by
+hand in M3 (A-05, A-28, A-30, A-32); `tests/m3/` holds the reference scripts, and
+`tests/m3/first-run.sh` runs the whole flow in order (`build`, `start`, `restart`,
+`finish`, and `update` for a new image under the same data). Verone never
+hosts or bundles Google's files (D-008, D-025). Each download is shown with its name,
+source and size before the user agrees. The layers are built with `podman build` as the
+user, and the phone runs without host rights as in M2-09.
+
+**Blocked since 2026-12-08 (A-28, M3-04):** on a fresh phone, MindTheGapps' Google Play
+services (22.21.16) no longer gets a Google ID, so "Set up Google" stops at step 4. Steps
+2, 3 and 6 below change once the owner chooses where a current Google Play services comes
+from.
+
+**Set up Google**
+
+1. **Consent.** Say what is fetched (Google's apps, proprietary, packaged by
+   MindTheGapps from Google's own files), from where, how big, and what will not work:
+   Play Integrity fails on every virtual phone, so Google Wallet, many banking and payment
+   apps and some games refuse to run (D-005), and UPI apps need a SIM.
+2. **Download and check.** `MindTheGapps-16.0.0-x86_64-<build>.zip` (about 208 MB) from
+   MindTheGapps' releases; check its checksum, then check that every APK carries Google's
+   signature (`tests/m3/apk-certs.py`; the expected signers are in A-30) and refuse the
+   package otherwise. Until MindTheGapps ships a current Google Play services, also take
+   Google Services Framework 14 from `MindTheGapps-14.0.0-x86_64-20240226` (same rotated
+   Google key): MindTheGapps 16 still pairs Google Play services 22.21.16 (2022) with GSF
+   16, which crashes Google's setup in a loop (A-30).
+3. **Build the local Google layer:** MindTheGapps' `system/` tree with GSF 14 in place of
+   GSF 16, plus one Verone file that leaves Google's setup wizard as the phone's only one
+   (`/system/etc/sysconfig/verone-google-setup.xml`, A-15), on top of Verone Phone's image
+   (`tests/m3/gapps-layer.sh`). It stays on the computer.
+4. **Register the phone with Google** (A-05). After the first boot with network, read the
+   phone's Google ID (`/data/data/com.google.android.gms/databases/gservices.db`, table
+   `main`, name `android_id`), show it with a copy button, and open
+   <https://www.google.com/android/uncertified/>. The user signs in there and registers it
+   themselves; Verone never fills in or submits the form. Then restart the phone. Without
+   this, Google shows "This device isn't Play Protect certified" and Google Play services
+   refuses apps (`SERVICE_INVALID`).
+5. **The user signs in** to Google on the phone. Verone never sees the password.
+6. **Bring Google Play services up to date** (A-28). The Play Store downloads the current
+   version (26.45.31 on 2026-11-30) but cannot install it beside GSF 14
+   (`INSTALL_FAILED_CONFLICTING_PROVIDER: com.google.settings`). While it downloads, keep
+   hard links to the files in `/data/app/vmdl*.tmp/` (eleven APKs), check every signature
+   (rotation chain `f0fd6c5b…` → `7ce83c1b…` → `5f239127…`), rebuild the layer with GSF 16
+   given a new modification time (Android's package cache keys on path and time), restart,
+   and install the eleven files with `adb install-multiple`. The account stays signed in.
+7. **Check:** Google Play services at the downloaded version, GSF 16, the account
+   present, no "not certified" notification, no `SERVICE_INVALID` in the log.
+8. **Finish Google's setup; add Chrome and Gmail** (M3-04, 2026-12-09). Google's setup
+   wizard leaves an ongoing notification, "Verone Phone setup in progress, Tap to finish
+   setting up", and until the user finishes it, the wizard pauses the Play Store's
+   automatic app updates at every start (installs the user starts still go ahead). It
+   took the owner about three minutes. Chrome and Gmail are not in MindTheGapps: the user
+   installs them from the Play Store (about a minute and a half each on the owner's
+   laptop); Verone can open their Play Store pages for the user.
+
+**Add ARM apps**
+
+1. **Consent.** Google's translator (`libndk_translation`) is proprietary, and the Android
+   SDK licence it comes under allows use only for developing Android apps: say so plainly
+   (D-025). Verone never hosts it.
+2. **Download and check** Google's emulator image `x86_64-36.1_r04.zip` (Google APIs,
+   Android 16 QPR2, 1,960,532,087 bytes) from Google's repository; check its SHA-1 against
+   Google's own index (`sys-img2-*.xml`, `15261872…5b23`). The translator must come from
+   the same Android release as Verone Phone, because it reads bionic's thread record at a
+   fixed place (A-32: the Android 15 and 16.0 translators crash).
+3. **Extract** the 82 translator files in a throwaway container (the vendored extractor
+   with Verone's list for this image) and check `libndk_translation.so` (SHA-256
+   `af88b2c1…e0d5`): `tests/m3/arm-layer.sh`. Leave out the image's `ndk_translation.rc`:
+   its binfmt_misc registration would reach the host's kernel.
+4. **Add the files** to the local layer, then delete the 2 GB download.
+
+**Open for M4:** keeping the layers when Verone Phone's image updates (rebuild them
+locally, keep the phone's data); checking each new MindTheGapps build, so that steps 2
+(GSF 14) and 6 are dropped once it ships a current Google Play services; and whether to
+list `arm64-v8a` in the phone's ABIs when the user declines ARM apps (it is listed today,
+so the Play Store offers ARM-only apps that then cannot start).
 
 ## Milestones
 

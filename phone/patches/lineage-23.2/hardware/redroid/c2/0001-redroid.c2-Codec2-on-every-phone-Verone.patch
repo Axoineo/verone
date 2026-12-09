@@ -1,0 +1,32 @@
+From fb29ab12ac20b3851d8581aba3d9d6f8eb385c7a Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 8 Dec 2026 19:15:27 +0000
+Subject: [PATCH] redroid.c2: Codec2 on every phone (Verone)
+
+Codec2 is the 64-bit phone's only codec path (no OMX). Without a dma-buf
+heap or ION its linear buffers now use shared memory (frameworks/av), so
+enable it everywhere, including phones without host rights.
+---
+ redroid.c2.sh | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/redroid.c2.sh b/redroid.c2.sh
+index 4678db6..cf2848b 100755
+--- a/redroid.c2.sh
++++ b/redroid.c2.sh
+@@ -1,7 +1,7 @@
+ #!/system/bin/sh
+ 
+-# enable codec2 only when dmabuf_heap or ion available
+-if [ -c /dev/dma_heap/system ] || [ -c /dev/ion ];then
+-    setprop debug.stagefright.c2inputsurface -1
+-    setprop debug.stagefright.ccodec 4
+-fi
++# Verone: Codec2 is the 64-bit phone's only codec path (no OMX). Without a dma-buf heap
++# or ION its linear buffers use shared memory (frameworks/av), so it is enabled on every
++# phone, including phones without host rights.
++setprop debug.stagefright.c2inputsurface -1
++setprop debug.stagefright.ccodec 4
+-- 
+2.43.0
+
