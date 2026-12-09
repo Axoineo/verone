@@ -174,9 +174,14 @@ source and size before the user agrees. The layers are built with `podman build`
 user, and the phone runs without host rights as in M2-09.
 
 **Blocked since 2026-12-08 (A-28, M3-04):** on a fresh phone, MindTheGapps' Google Play
-services (22.21.16) no longer gets a Google ID, so "Set up Google" stops at step 4. Steps
-2, 3 and 6 below change once the owner chooses where a current Google Play services comes
-from.
+services (22.21.16) no longer gets a Google ID, so "Set up Google" stops at step 4.
+**Decided 2026-12-09 (D-028):** Google's apps come from Google's own emulator image with
+Google Play for the same Android release, `sys-img/google_apis_playstore/x86_64-36.1_r04.zip`
+(2,001,299,692 bytes, SHA-1 `ab58abb8…5286795` in Google's index). Checked the same day: it
+holds the Play Store, a 2025 Google Play services signed so that Play can update it, GSF 16
+and the ARM translator, but no Google setup wizard (A-28 and A-30 in `assumptions.md`). The
+steps below are the MindTheGapps route proven in M3-04; steps 2, 3 and 6 are rewritten once
+the new route passes the same checks.
 
 **Set up Google**
 

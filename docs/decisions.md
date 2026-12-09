@@ -36,8 +36,21 @@ stop and raise it with the owner.
 | D-025 | 2026-11-30 | For the developer preview, ARM apps run through Google's `libndk_translation`, fetched from Google's own download and extracted on the user's computer after consent; Verone never hosts it, and the user guide states its licence risk. A cleaner route is reviewed before 1.0. | accepted |
 | D-026 | 2026-12-07 | Verone Phone's Android 16 image is published on its own as a developer image, Verone's first public release, right after M2-09 and before the app: on GitHub (container registry and a release download, each with its SHA-256), with the exact sources, Verone's patches and the source of every GPL or LGPL part, a run command that needs no full host rights (D-023), and no Google apps or ARM translator inside (D-008). Updates are best effort and always signed with the same release keys. Plan: M2-10. | accepted |
 | D-027 | 2026-12-08 | When the computer refuses BPF to the phone (a phone without host rights, D-023), Verone Phone runs Android's network stack without BPF: the loader records that BPF is unavailable, and the per-app network tables are kept in memory. Per-app data usage is not counted, and Data Saver, background-data limits and the VPN kill switch do not block. A root helper that loads Android's own BPF programs may be added later. | accepted |
+| D-028 | 2026-12-09 | Google's apps on Verone Phone come from Google's own Android emulator image with Google Play (`google_apis_playstore`, x86-64, the same Android release as Verone Phone), downloaded on the user's computer after consent and checked against the SHA-1 in Google's own repository index; Verone never hosts it (D-008). It replaces MindTheGapps, whose Google Play services (2022) no longer gets a Google ID (A-28). If it also holds the ARM translator (D-025), as the Google APIs image of the same release does, one download gives both. Its licence, the Android SDK's, is meant for developing apps: the first run and the user guide say so plainly, as for the translator. The phone still registers honestly with Google (D-005). | accepted |
 
 ## Reasons
+
+**D-028.** On 2026-12-09, after M3-04 showed that MindTheGapps' Google Play services no
+longer gets a Google ID (A-28), the owner chose among three sources for a current one:
+Google's own emulator image with Google Play; a mix of Google Play services and Services
+Framework from the Google APIs image already used for the translator, with the Play Store
+from MindTheGapps; or waiting for MindTheGapps to ship a current version, with no date.
+Google's image brings current Google-signed files from Google's own repository with a
+published checksum, the translator's trust path, and a simpler "Set up Google": no
+Services Framework swap and no update of Google Play services after sign-in. Costs: about
+2 GB to download instead of 208 MB, and a licence meant for developing apps.
+MindTheGapps' files are Google's too, passed on without a licence from Google (A-30).
+Owner's answer: "Google's own image".
 
 **D-027.** On 2026-12-08, during M2-09: without host rights the kernel refuses BPF to the
 phone (`unprivileged_bpf_disabled=2` on both test computers), and Android 16's network stack
