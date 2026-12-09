@@ -814,7 +814,8 @@ Still open for M2-09: the same on the owner's laptop (Arch, GPU), and the Blueto
   the laptop's GPU ("Mesa Intel(R) HD Graphics 530 (SKL GT2), OpenGL ES 3.2").
   Screenshot: `tests/m2/results/m2-09-home-rootless-laptop.png`. No crash of the system or
   of apps; one native crash, the known `allocator@2.0-service` SIGFPE (FPE_INTDIV), which
-  the full-rights phone has too.
+  the full-rights phone has too (found on 2026-12-09 to restart Android's Java framework at
+  every start; fixed, see "The phone restarted itself" below).
 - `tests/m2/escape-check.sh`: the phone's root is the owner's user (`0 1000 1`); the
   sysrq trigger and the five host settings refused ("Permission denied"); power state and
   wake lock refused (read-only `/sys`); `EXT4_IOC_SHUTDOWN` on the owner's `/home` refused
@@ -896,6 +897,38 @@ listens for the stop signal only when it lacks `CAP_SYS_BOOT`, and inside its ow
 namespace it has it (`--cap-add=ALL`), so the signal is ignored and Podman kills the
 phone after its timeout. Android's own Power off (the power menu) ends it cleanly within
 a second (exit 130). Verone must stop phones through Android's shutdown.
+
+Also seen (2026-12-09), for M2-07: **the phone has no IPv6**, while the laptop has. Podman
+starts pasta with `--config-net`, so pasta sets the phone's addresses itself and, by
+design, answers no router solicitations (pasta's `conf.c`: `if (c->pasta_conf_ns)
+c->no_ra = 1;`). Android clears the interface's addresses when its network setup starts,
+keeps IPv4 from redroid's static configuration (which also fixes the DNS server at
+8.8.8.8) and waits for a router advertisement that never comes: 11 solicitations, 0
+advertisements. A phone on the same Wi-Fi gets IPv6 and the network's DNS. For M2-07:
+attach pasta without `--config-net`, so that Android configures the phone as on Wi-Fi.
+
+**The phone restarted itself (M3-04, 2026-12-09); the start-up crash was the same bug.**
+About 30 minutes into the owner's checks, Android's whole Java framework restarted: the
+graphics allocator (`allocator@2.0-service`) died of SIGFPE, and init's restart chain
+took SurfaceFlinger, zygote, `system_server`, netd and the media services with it, which
+also ended the Play Store's downloads. Cause, from the crash records and the machine code
+of redroid's prebuilt `gralloc.gbm.so`: `gralloc_gbm_bo_create` divides the new buffer's
+row pitch by the format's bytes per pixel, which gbm_gralloc has only for RGBA, RGBX and
+BGRA 8888, RGB 888 and 565, YV12, NV16, NV21, YUY2, RGBA FP16 and RGBA 1010102; every
+other format divides by zero. The software video decoders (`media.swcodec`) ask whether
+10-bit `YCBCR_P010` is supported, and with mapper 2.0 `AHardwareBuffer_isSupported`
+answers by allocating a 4×4 test buffer. Every crash record since that morning has that
+buffer (4×4, format 54): the "known" SIGFPE at start was this, so every start restarted
+the Java framework once, unnoticed, and so did any app that later started such a
+decoder. Fix, `hardware/interfaces/0001`: when the loaded gralloc module is gbm_gralloc,
+Android's allocator answers "unsupported" for the formats it has no bytes per pixel for;
+each of them crashed the allocator before. Result on the owner's laptop: no crash at
+start, one start of the system process, and the decoders' question gets "unsupported"
+(`Failed to allocate (4 x 4) … format 54 …: 7`). Then the owner installed YouTube from the
+Play Store and watched videos in it for three minutes (H.264, `c2.android.avc.decoder`
+drawing to the screen): from its start at 12:33 to the final checks at 14:20 the phone
+had no restart, no crash record and no new crash file, and the allocator, SurfaceFlinger
+and `system_server` kept the processes they started with.
 
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
