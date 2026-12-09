@@ -1,0 +1,98 @@
+From 8865860395c133b92cf053588055a5ed99179569 Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Wed, 9 Dec 2026 10:53:36 +0530
+Subject: [PATCH] RouteController: name only UIDs that this user namespace maps
+
+A phone without host rights runs in a rootless container, a user
+namespace that maps only some UIDs (0-200000 with Verone's setup). The
+kernel refuses a routing rule whose UID range names an unmapped UID
+(EINVAL), and LineageOS's network firewall lets every app use the
+default network with one such rule, for UIDs 0 to 2147483647. It failed
+at every start ("failed to add users on interface eth0 of netId 100"),
+so apps had no network: only Google Play services, which has a rule for
+its own UID, and system processes could connect.
+
+Clamp UID ranges to the UIDs that the namespace maps from 0, and leave
+out a rule that names none of them, when adding and deleting alike.
+Without a user namespace every UID is mapped and nothing changes.
+
+Change-Id: I4255f81824626f7bc97fef29f67f1958c4b1bc3a
+---
+ server/RouteController.cpp | 44 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 44 insertions(+)
+
+diff --git a/server/RouteController.cpp b/server/RouteController.cpp
+index 34d0104..f77db41 100644
+--- a/server/RouteController.cpp
++++ b/server/RouteController.cpp
+@@ -23,9 +23,13 @@
+ #include <net/if.h>
+ #include <netdutils/InternetAddresses.h>
+ #include <private/android_filesystem_config.h>
++#include <stdio.h>
+ #include <sys/stat.h>
+ 
++#include <algorithm>
+ #include <map>
++#include <utility>
++#include <vector>
+ 
+ #include "DummyNetwork.h"
+ #include "Fwmark.h"
+@@ -253,6 +257,36 @@ int padInterfaceName(const char* input, char* name, size_t* length, uint16_t* pa
+     return 0;
+ }
+ 
++// Verone: the highest UID that this process's user namespace maps without a gap from UID 0.
++// A phone without host rights runs in a user namespace (a rootless container) that maps only
++// some UIDs, and the kernel refuses a rule whose UID range names an unmapped UID (EINVAL): the
++// per-app rule that lets every app use the default network ("UIDs 0 to 2147483647") failed,
++// and apps had no network. Without a user namespace every UID is mapped and nothing changes.
++static uid_t lastMappedUid() {
++    static const uid_t kLastUid = [] {
++        std::vector<std::pair<unsigned long long, unsigned long long>> ranges;
++        if (FILE* f = fopen("/proc/self/uid_map", "re")) {
++            unsigned long long inside, outside, count;
++            while (fscanf(f, "%llu %llu %llu", &inside, &outside, &count) == 3) {
++                if (count > 0) ranges.emplace_back(inside, inside + count - 1);
++            }
++            fclose(f);
++        }
++        std::sort(ranges.begin(), ranges.end());
++        unsigned long long next = 0;  // the first UID not known to be mapped
++        for (const auto& [first, last] : ranges) {
++            if (first > next) break;
++            next = std::max(next, last + 1);
++        }
++        if (next == 0 || next >= INVALID_UID) {
++            return static_cast<uid_t>(INVALID_UID - 1);  // every UID, or no map to read
++        }
++        ALOGI("UID rules name only UIDs 0-%llu, the UIDs this user namespace maps", next - 1);
++        return static_cast<uid_t>(next - 1);
++    }();
++    return kLastUid;
++}
++
+ // Adds or removes a routing rule for IPv4 and IPv6.
+ //
+ // + If |table| is non-zero, the rule points at the specified routing table. Otherwise, the table is
+@@ -300,6 +334,16 @@ int padInterfaceName(const char* input, char* name, size_t* length, uint16_t* pa
+ 
+     bool isUidRule = (uidStart != INVALID_UID);
+ 
++    // Verone: name only UIDs that can run in this phone (see lastMappedUid). A rule for unmapped
++    // UIDs only could never match, so it is left out, when adding and deleting alike.
++    if (isUidRule) {
++        const uid_t lastUid = lastMappedUid();
++        if (uidStart > lastUid) {
++            return 0;
++        }
++        uidEnd = std::min(uidEnd, lastUid);
++    }
++
+     // Assemble a rule request and put it in an array of iovec structures.
+     fib_rule_hdr rule = {
+         .action = ruleType,
+-- 
+2.56.1
+

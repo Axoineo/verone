@@ -803,9 +803,10 @@ kernel refuses every path that reached the laptop on 2026-11-30, on both test co
 What Verone itself must do with this (run phones this way, set up the IDs and linger) is
 M2-07's.
 
-**A-26 (M2-09, three failures found by M3-04).** 2026-12-08, owner's laptop and build
-machine. The first fresh phone without host rights with Google's apps on it (M3-04) lost
-Android's system process 18 times in its first minutes and never recovered. Two causes:
+**A-26 (M2-09, four failures found by M3-04).** 2026-12-08 and 09, owner's laptop and
+build machine. The first fresh phone without host rights with Google's apps on it (M3-04)
+lost Android's system process 18 times in its first minutes and never recovered. Two
+causes:
 
 - **Network stack.** Once Google Play services is online, the network stack's data-stall
   check (`TcpSocketTracker`, on by default through `ignore_tcp_info_for_blocked_uids`)
@@ -844,9 +845,34 @@ video encoder for h264"):
   holds its buffers as `memfd:c2-linear`), and a clip recorded in the phone plays in its
   gallery app (`c2.android.avc.decoder`).
 
-M2-09's tests missed all three: no app held connections while the data-stall check ran,
-nothing made the system process restart, and no test used a codec. M2-09 now takes 19
-changes to Android plus the APEX unpacking step.
+Once set up (2026-12-09), the same phone's apps had no internet, and the Play Store
+showed an error:
+
+- **No network for apps.** On LineageOS 23.2 the default network's own routing rule
+  admits system processes only. Apps reach it through per-app rules: LineageOS's network
+  firewall (which can cut single apps off) adds one rule for all of them, for UIDs 0 to
+  2147483647. The phone's user namespace maps only UIDs 0-200000 (`uid_map`: `0 1000 1`,
+  `1 100000 200000`), and the kernel refuses a rule whose UID range names a UID the
+  namespace does not map (`EINVAL`): "failed to add users on interface eth0 of netId 100"
+  at every start. Only system processes and Google Play services (which has a rule for
+  its own UID) could connect. Fix, `system/netd/0003`: netd's rules name only the UIDs
+  that the namespace maps from 0 (read from `/proc/self/uid_map`), and a rule for none
+  of them is left out; without a user namespace nothing changes. Result on the owner's
+  laptop: with the same rules added by hand, the Play Store worked and the owner's checks
+  passed; with the fix, netd adds them by itself (`uidrange 0-200000`), and the phone's
+  shell gets "204 No Content" from Google's connectivity check
+  (`tests/m3/first-run.sh report`), against "Network is unreachable" with them removed.
+
+M2-09's tests missed all four: no app held connections while the data-stall check ran,
+nothing made the system process restart, no test used a codec, and none used the network
+from an app or the shell. M2-09 now takes 20 changes to Android plus the APEX unpacking
+step.
+
+Also seen (2026-12-09), for M2-07: `podman stop` does not stop the phone. Android's init
+listens for the stop signal only when it lacks `CAP_SYS_BOOT`, and inside its own user
+namespace it has it (`--cap-add=ALL`), so the signal is ignored and Podman kills the
+phone after its timeout. Android's own Power off (the power menu) ends it cleanly within
+a second (exit 130). Verone must stop phones through Android's shutdown.
 
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 

@@ -109,6 +109,10 @@ report() {
     # Accounts only (the authenticator line also names com.google); no names printed.
     echo "Google accounts on the phone: $(dumpsys account | grep -c "Account {name=.*type=com.google}")"'
   echo "SERVICE_INVALID in the log: $(podman exec "$NAME" logcat -d -b all 2>/dev/null | grep -c SERVICE_INVALID || true)"
+  # A socket from the phone's shell needs the same per-UID network rule as an app's (A-26):
+  # without it the answer is "Network is unreachable" instead of "204 No Content".
+  echo "Web from the phone: $("${A[@]}" shell 'printf "GET /generate_204 HTTP/1.0\r\nHost: connectivitycheck.gstatic.com\r\n\r\n" |
+    toybox nc -w 5 connectivitycheck.gstatic.com 80 2>&1 | head -1' | tr -d '\r')"
 }
 
 case "${1:-}" in
