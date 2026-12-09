@@ -27,6 +27,26 @@ bad=$(python3 -I "$(dirname "$0")/apk-certs.py" $(find "$WORK/files" -name '*.ap
       grep -vE '^ok \(v[23]\)|^NO v2/v3 SIGNATURE .*PrebuiltExchange3Google' || true)
 [ -z "$bad" ] || { echo "signature check failed:"; echo "$bad"; exit 1; }
 
+# One setup wizard (A-15, M3-04). With Google's apps, Google's setup wizard runs the first
+# boot and shows LineageOS's own steps inside it (LineageOS's partner script). A phone with
+# encrypted storage gets there by itself: its first screen starts before the storage is
+# unlocked, when only Google's wizard (direct-boot aware) can start, and LineageOS's setup
+# then switches its own start off. Verone Phone's storage is not encrypted, so LineageOS's
+# setup (higher priority) starts first and switches on its own step manager; at the first
+# LineageOS step Android asks which of the two step managers to use, and the wrong choice
+# stops the setup in a crash loop. Android's component overrides switch both off by default.
+mkdir -p "$WORK/files/system/etc/sysconfig"
+cat > "$WORK/files/system/etc/sysconfig/verone-google-setup.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verone: Google's setup wizard is the only one when Google's apps are added. -->
+<config>
+    <component-override package="org.lineageos.setupwizard">
+        <component class=".SetupWizardActivity" enabled="false" />
+        <component class=".wizardmanager.WizardManager" enabled="false" />
+    </component-override>
+</config>
+XML
+
 ENTRYPOINT=$($CT image inspect -f '{{json .Config.Entrypoint}}' "$BASE")
 cat > "$WORK/Dockerfile" <<DOCKERFILE
 FROM $BASE

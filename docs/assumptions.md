@@ -26,7 +26,7 @@ the design is changed.
 | A-12 | Kernel binder support is available, built in or as a module, on current Ubuntu LTS, Debian stable, Fedora and Arch. | Phase 1 | yes | **pass** 2026-11-15 (by inspection) |
 | A-13 | The phone's screen can be shown inside the Tauri app window with acceptable latency. | M4 | yes | untested |
 | A-14 | adb can be reached without publishing any port, fast enough for screen streaming. | Phase 1 | no | **pass** 2026-11-15 |
-| A-15 | With Google apps added, a fresh phone starts with the standard first-boot setup wizard. | M3 | no | **fail** 2026-11-15 |
+| A-15 | With Google apps added, a fresh phone starts with the standard first-boot setup wizard. | M3 | no | **pass** 2026-12-09 (LineageOS 23.2 with MindTheGapps and one Verone file; fail on redroid's AOSP image 2026-11-15) |
 | A-16 | The computer's webcam can be presented to Android as its camera on the container engine with a prebuilt image. | M5 | no | untested |
 | A-17 | The Android Emulator runs an Android 14 x86-64 image without Google apps on the owner's laptop, and its `adb` works for the benchmark checks. | Benchmark | no | **pass** 2026-11-16 |
 | A-18 | Cuttlefish runs Android 14 on the owner's laptop (8 GB RAM) on Arch Linux. Google documents Debian-based hosts and heavy memory use, so a fail here is likely; the alternative is a borrowed or rented larger machine. | Benchmark | no | untested |
@@ -39,7 +39,7 @@ the design is changed.
 | A-25 | Most of the lag on the reference laptop comes from the video path between phone and window, not from Android's own drawing. | M4 | yes | **pass** 2026-11-27 (Android draws fast; a 30 Hz screen setting and software video compression caused the lag) |
 | A-26 | The newest stable LineageOS builds for an x86-64 redroid-style container target with adapted redroid patches. | M2 | yes | untested |
 | A-27 | A modem simulator from AOSP (candidate: the one Cuttlefish uses) runs with the container engine, so the phone has a working modem without a fake carrier. | later | no | untested (M1: a modem is not needed for Google Play to see a phone) |
-| A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens. Google's setup wizard failed on redroid's AOSP image (A-15). | M3 | yes | untested |
+| A-28 | Google's apps added to Verone Phone on the user's computer give sign-in, Play Store and Google's setup screens. Google's setup wizard failed on redroid's AOSP image (A-15). | M3 | yes | **partial** 2026-12-09 (all three work with a current Google Play services; MindTheGapps' 2022 version gets no Google ID) |
 | A-29 | A private channel between the phone and the desktop app can carry clipboard, files and notifications without any network port. | M5 | yes | untested |
 | A-30 | A trustworthy Google apps package for x86-64 can be found or built for the Android version of Verone Phone (Android 17 at M2). On 2026-11-25 none was published for Android 16 or 17. | M3 | yes | untested |
 | A-31 | Android 15 and newer boot in the container engine only when the host's kernel has loop devices and device-mapper available (modules `loop` and `dm_mod`). Verone's host check and first run must load them. | M2 | yes | **pass** 2026-11-27 (fails without, boots with) |
@@ -229,6 +229,29 @@ order of cost: (1) try a permissions file added to the local image; (2) Verone's
 desktop app provides its own first-run steps (language, optional Google sign-in,
 screen lock) and starts Android already provisioned; (3) solve it in Verone's own
 image in Phase 5.
+
+**A-15 pass (M3-04).** 2026-12-09, owner's laptop: a fresh release phone without host
+rights (M2-09), LineageOS 23.2 with the Google layer (`tests/m3/gapps-layer.sh`). Google's
+setup wizard runs, with LineageOS's own steps inside it (LineageOS's setup app is the
+partner app that adds them). One fix was needed:
+
+- **A crash loop with two step managers.** Each setup screen asks a step manager for the
+  next one (`com.android.wizard.NEXT`). On a phone with encrypted storage only Google's
+  wizard can start at first boot (it runs before the storage is unlocked), and LineageOS's
+  setup then switches its own start off. Verone Phone's storage is not encrypted, so
+  LineageOS's first screen, which has the higher home priority (9, Google's 5), started
+  first and switched its own step manager on. At the first LineageOS step Android then
+  asked which of the two to use, and with LineageOS's chosen ("Always") the setup stopped
+  in a crash loop ("Something went wrong"). Fix, in the Google layer:
+  `/system/etc/sysconfig/verone-google-setup.xml`, Android's component overrides, which
+  switch LineageOS's first screen and step manager off by default, as on a phone with
+  encrypted storage. A phone without Google's apps keeps LineageOS's setup.
+- Checked on a fresh phone with the new layer: the first screens are Google's
+  (`SetupWizardActivity`, then `WelcomeActivity`), home resolves to Google's wizard,
+  LineageOS's first screen never starts, and only Google's step manager answers
+  `com.android.wizard.NEXT`; no crashes. The rest of the setup was checked on the owner's
+  test phone, where LineageOS's step manager had been switched off by hand after the crash
+  loop: the owner went through it to the home screen.
 
 **A-17 pass.** 2026-11-16, owner's laptop: Arch Linux, kernel 7.3.4-arch1-2, Intel Core
 i5-6500T, 7.6 GB RAM, `/dev/kvm` usable. Benchmark task BM-01.

@@ -109,6 +109,12 @@ compression, because the phone and the window are on the same computer; or, beca
 build the system ourselves, let it hand finished frames straight to the window, as
 Waydroid does.
 
+**Found in M3-04 (2026-12-09):** the phone compresses its picture in software at its full
+size (1080×2400) even when the window shows it much smaller. On the owner's laptop that
+took up to 1.6 processor cores, and the owner found the window laggy. Asked for at the
+window's size (scrcpy's `--max-size 800` on the laptop's 768-pixel-high screen: 360×800),
+it is a ninth of the pixels. M4's window asks for the picture at its own size.
+
 ### 3. A bridge to the computer, behind permissions
 
 **What:** a small Verone app inside the phone and the desktop app outside, connected by a
@@ -186,8 +192,9 @@ from.
    Google key): MindTheGapps 16 still pairs Google Play services 22.21.16 (2022) with GSF
    16, which crashes Google's setup in a loop (A-30).
 3. **Build the local Google layer:** MindTheGapps' `system/` tree with GSF 14 in place of
-   GSF 16, on top of Verone Phone's image (`tests/m3/gapps-layer.sh`). It stays on the
-   computer.
+   GSF 16, plus one Verone file that leaves Google's setup wizard as the phone's only one
+   (`/system/etc/sysconfig/verone-google-setup.xml`, A-15), on top of Verone Phone's image
+   (`tests/m3/gapps-layer.sh`). It stays on the computer.
 4. **Register the phone with Google** (A-05). After the first boot with network, read the
    phone's Google ID (`/data/data/com.google.android.gms/databases/gservices.db`, table
    `main`, name `android_id`), show it with a copy button, and open
