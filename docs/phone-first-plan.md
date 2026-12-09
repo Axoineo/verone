@@ -160,10 +160,17 @@ page (D-005).
 #### "Set up Google" and "Add ARM apps": the exact steps (M3-04, 2026-12-08)
 
 Everything below runs on the user's computer, in Verone's first run, and was proven by
-hand in M3 (A-05, A-28, A-30, A-32); `tests/m3/` holds the reference scripts. Verone never
+hand in M3 (A-05, A-28, A-30, A-32); `tests/m3/` holds the reference scripts, and
+`tests/m3/first-run.sh` runs the whole flow in order (`build`, `start`, `restart`,
+`finish`, and `update` for a new image under the same data). Verone never
 hosts or bundles Google's files (D-008, D-025). Each download is shown with its name,
 source and size before the user agrees. The layers are built with `podman build` as the
 user, and the phone runs without host rights as in M2-09.
+
+**Blocked since 2026-12-08 (A-28, M3-04):** on a fresh phone, MindTheGapps' Google Play
+services (22.21.16) no longer gets a Google ID, so "Set up Google" stops at step 4. Steps
+2, 3 and 6 below change once the owner chooses where a current Google Play services comes
+from.
 
 **Set up Google**
 

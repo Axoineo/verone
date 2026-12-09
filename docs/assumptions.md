@@ -943,6 +943,23 @@ app login) do not work on Verone; their websites do. ChatGPT's Google login had 
 in an earlier test while GmsCore was still the 2022 version, which probably did not
 offer the check at all. The release build stays: it is what users must get anyway.
 
+**A-28 (M3-04, open): a fresh phone gets no Google ID from MindTheGapps' Google Play
+services.** 2026-12-08, owner's laptop: release build without host rights (M2-09),
+MindTheGapps 16 with GSF 14 and the translator, built and started by
+`tests/m3/first-run.sh`. Google Play services 22.21.16 sends its check-in and logs a
+failed response 0.1 s later (`CheckinTask:SentRequest`, then
+`CheckinTask:ReceivedFailedResponse`), at every retry, so the phone never gets a Google
+ID and there is nothing to register: step 4 of M4's "Set up Google" cannot start. The same
+phone with the current version (26.45.31, the files kept on 2026-11-30) checked in within
+5 s, and its ID appeared at once. The same package did check in on 2026-11-30 (M3-02,
+test build with full rights). Not known yet: whether Google's server now refuses the 2022
+version, or what else differs. Either way, M4 needs a current Google Play services that
+the user's own computer downloads (Verone may not ship it, D-008). Two lessons for the
+GSF 16 step, already in `first-run.sh`: its file must be dated after the phone first
+parsed GSF 14 (Android's package cache), and Podman reuses an earlier layer with the same
+content, and with it the earlier date, so that layer is built with `--no-cache` when it
+is needed.
+
 **A-25/M2-08 (open, 2026-12-01): video in apps broke with the 64-bit-only switch.** In the
 YouTube app on the release build, videos show green horizontal stripes over a smeared
 picture (GPU host mode, `ro.hardware.gralloc=gbm`, minigbm) or stay black (guest mode,
