@@ -212,6 +212,13 @@ from.
    and install the eleven files with `adb install-multiple`. The account stays signed in.
 7. **Check:** Google Play services at the downloaded version, GSF 16, the account
    present, no "not certified" notification, no `SERVICE_INVALID` in the log.
+8. **Finish Google's setup; add Chrome and Gmail** (M3-04, 2026-12-09). Google's setup
+   wizard leaves an ongoing notification, "Verone Phone setup in progress, Tap to finish
+   setting up", and until the user finishes it, the wizard pauses the Play Store's
+   automatic app updates at every start (installs the user starts still go ahead). It
+   took the owner about three minutes. Chrome and Gmail are not in MindTheGapps: the user
+   installs them from the Play Store (about a minute and a half each on the owner's
+   laptop); Verone can open their Play Store pages for the user.
 
 **Add ARM apps**
 

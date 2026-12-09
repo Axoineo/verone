@@ -27,7 +27,7 @@ started (2026-11-29).
 | 1 | Core and command line | `verone` creates, starts, stops, resets and lists phones. | built, released as 0.1.0 |
 | M1 | Two answers on the laptop | The screen size decides phone or tablet; the lag came from a 30 Hz screen and software video compression. | done 2026-11-27 |
 | **M2** | Verone Phone, first build | Our own LineageOS phone system boots in Verone, on Android 17 at the end. Built on the owner's Google Cloud trial. | **started** 2026-11-29 |
-| M3 | Google on Verone Phone | Google sign-in; the Play Store offers phone apps. | |
+| M3 | Google on Verone Phone | Google sign-in; the Play Store offers phone apps. | exit test met 2026-12-09; two ARM checks open (M3-03) |
 | M4 | The app, version 0.2 | A non-technical user installs one package and reaches a phone with Google, without a terminal. | |
 | M5 | Bridge to the computer | Clipboard, files, notifications, links, camera, microphone, location, each behind a permission. | |
 | M6 | Developer mode | Verone as a developer's phone instead of the emulator. | |
