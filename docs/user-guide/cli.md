@@ -38,7 +38,7 @@ Creates a phone. It is not started, and nothing is downloaded.
 | `--size WIDTHxHEIGHT` | `720x1280` | Screen size in pixels, each side from 240 to 4096. |
 | `--dpi NUMBER` | `320` | Screen density, from 72 to 640. |
 | `--graphics auto\|software\|gpu` | `auto` | How the screen is drawn. See "Graphics" below. |
-| `--adb-port NUMBER` | none | Publish adb on this port of `127.0.0.1`, so development tools can find the phone. See [SECURITY.md](../../SECURITY.md). |
+| `--adb-port NUMBER` | none | Publish adb on this port of `127.0.0.1`, so development tools can find the phone. See [SECURITY.md](https://github.com/Axoineo/verone/blob/main/SECURITY.md). |
 
 ### `verone start <id>`
 
@@ -158,6 +158,6 @@ Docker.
   Android telling its apps first. `verone doctor` shows whether the helper runs.
 - **No sound has been verified.** scrcpy forwards audio on Android 11 and later, but it
   has not been tested with Verone.
-- **Phone data is not encrypted.** See [SECURITY.md](../../SECURITY.md).
+- **Phone data is not encrypted.** See [SECURITY.md](https://github.com/Axoineo/verone/blob/main/SECURITY.md).
 - **`--adb-port` may fail after a restart of the computer** if the firewall module
   `xt_tcpudp` is not loaded. The error message says how to load it.
