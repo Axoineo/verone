@@ -1,0 +1,88 @@
+From b6ca1671bf6b02c46406887f9cc20e9e46f4ca5e Mon Sep 17 00:00:00 2001
+From: Verone <verone@localhost>
+Date: Tue, 8 Dec 2026 19:15:27 +0000
+Subject: [PATCH] C2DmaBufAllocator: shared memory when the phone has no
+ dma-buf heap or ION
+
+A phone without host rights (Verone in a rootless container) has neither
+/dev/dma_heap/system nor /dev/ion: Linux keeps the heap for root. Every
+linear allocation then failed, so redroid left Codec2 off, and the
+64-bit phone, which has no OMX codecs, had no codecs at all: no video in
+apps and no screen for scrcpy. The software codecs only map their linear
+buffers, which a memfd serves as well, so allocate them there when
+neither device is usable. Phones with a heap or ION are unchanged.
+
+Change-Id: Ib59fa1d28563e6f7618f90c9697473374df4ccb8
+---
+ media/codec2/vndk/C2DmaBufAllocator.cpp | 39 +++++++++++++++++++++++--
+ 1 file changed, 37 insertions(+), 2 deletions(-)
+
+diff --git a/media/codec2/vndk/C2DmaBufAllocator.cpp b/media/codec2/vndk/C2DmaBufAllocator.cpp
+index 9baf8d8..c28ec53 100644
+--- a/media/codec2/vndk/C2DmaBufAllocator.cpp
++++ b/media/codec2/vndk/C2DmaBufAllocator.cpp
+@@ -23,9 +23,12 @@
+ #include <C2DmaBufAllocator.h>
+ #include <C2ErrnoUtils.h>
+ 
++#include <errno.h>
+ #include <linux/ion.h>
++#include <linux/memfd.h>
+ #include <sys/mman.h>
+-#include <unistd.h>  // getpagesize, size_t, close, dup
++#include <sys/syscall.h>
++#include <unistd.h>  // getpagesize, size_t, close, dup, access, ftruncate
+ #include <utils/Log.h>
+ 
+ #include <list>
+@@ -40,6 +43,37 @@ namespace {
+ 
+     // max padding after ion/dmabuf allocations in bytes
+     constexpr uint32_t MAX_PADDING = 0x8000; // 32KB
++
++    // Verone: a phone without host rights has neither a dma-buf heap nor ION (Linux
++    // keeps /dev/dma_heap for root). The software codecs only map their linear
++    // buffers, which shared memory (memfd) serves as well, so allocate them there.
++    bool NoDmaBufDevices() {
++        static const bool kNone = [] {
++            const bool none = access("/dev/dma_heap/system", R_OK) != 0 &&
++                              access("/dev/ion", R_OK) != 0;
++            if (none) {
++                ALOGI("no dma-buf heap or ION: linear buffers use shared memory (memfd)");
++            }
++            return none;
++        }();
++        return kNone;
++    }
++
++    // Returns a memfd of |size| bytes, or a negative errno.
++    int MemfdAlloc(size_t size) {
++        // The system call itself: bionic has memfd_create() from API 30, and this
++        // library still builds for 29.
++        const int fd = static_cast<int>(syscall(__NR_memfd_create, "c2-linear", MFD_CLOEXEC));
++        if (fd < 0) {
++            return -errno;
++        }
++        if (ftruncate(fd, static_cast<off_t>(size)) != 0) {
++            const int err = errno;
++            close(fd);
++            return -err;
++        }
++        return fd;
++    }
+ }
+ 
+ /* =========================== BUFFER HANDLE =========================== */
+@@ -275,7 +309,8 @@ C2DmaBufAllocation::C2DmaBufAllocation(BufferAllocator& alloc, size_t allocSize,
+     int bufferFd = -1;
+     int ret = 0;
+ 
+-    bufferFd = alloc.Alloc(heap_name, allocSize, flags);
++    bufferFd = NoDmaBufDevices() ? MemfdAlloc(allocSize)
++                                 : alloc.Alloc(heap_name, allocSize, flags);
+     if (bufferFd < 0) {
+         ret = bufferFd;
+     }
+-- 
+2.43.0
+

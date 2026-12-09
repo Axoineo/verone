@@ -803,7 +803,7 @@ kernel refuses every path that reached the laptop on 2026-11-30, on both test co
 What Verone itself must do with this (run phones this way, set up the IDs and linger) is
 M2-07's.
 
-**A-26 (M2-09, two failures found by M3-04).** 2026-12-08, owner's laptop and build
+**A-26 (M2-09, three failures found by M3-04).** 2026-12-08, owner's laptop and build
 machine. The first fresh phone without host rights with Google's apps on it (M3-04) lost
 Android's system process 18 times in its first minutes and never recovered. Two causes:
 
@@ -827,9 +827,26 @@ Android's system process 18 times in its first minutes and never recovered. Two 
   is traced back to its pre-installed file, as apexd recorded it at boot. With it: 36
   packages restored, the system process back within 10 s, no further crash.
 
-M2-09's tests missed both: no app held connections while the data-stall check ran, and
-nothing made the system process restart. M2-09 now takes 17 changes to Android plus the
-APEX unpacking step.
+The same phone then showed nothing in Verone's window (scrcpy: "Could not create default
+video encoder for h264"):
+
+- **No media codecs.** Without host rights the phone has neither a dma-buf heap nor ION
+  (on the laptop `/dev/dma_heap/system` belongs to root alone), and redroid then leaves
+  Codec2 off (`redroid.c2.sh`). The 64-bit phone has no OMX codecs, so it had no codecs
+  at all: no screen for the window, and no video in apps. Giving Codec2 gralloc buffers
+  for its linear memory instead (pool `BLOB`) crashed redroid's prebuilt `gralloc.gbm.so`
+  with the known SIGFPE: `gralloc_gbm_bo_create` divides by the bytes per pixel, which it
+  has as zero for that format (the SIGFPE at boot is the same division). Fix,
+  `frameworks/av/0002`: Codec2's linear buffers use shared memory (memfd) when neither
+  device is usable, since the software codecs only map them; `hardware/redroid/c2/0001`:
+  Codec2 is on for every phone. Result on the owner's laptop, 2026-12-09, laptop
+  settings unchanged: scrcpy records the screen in H.264 at 1080×2400 (the codec process
+  holds its buffers as `memfd:c2-linear`), and a clip recorded in the phone plays in its
+  gallery app (`c2.android.avc.decoder`).
+
+M2-09's tests missed all three: no app held connections while the data-stall check ran,
+nothing made the system process restart, and no test used a codec. M2-09 now takes 19
+changes to Android plus the APEX unpacking step.
 
 **A-30 and A-32 (M3-01): sources and licences.** 2026-11-30.
 
