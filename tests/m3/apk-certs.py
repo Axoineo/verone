@@ -2,6 +2,7 @@
 """Verify APK Signature Scheme v2/v3 signatures and print each APK's signing certificate.
 
     python3 -I tests/m3/apk-certs.py APK...
+    python3 -I tests/m3/apk-certs.py --tsv APK...   (status, full SHA-256, path, subject)
 
 For every APK: finds the APK Signing Block, checks the signer's signature over its signed
 data with the certificate's public key, recomputes the content digest (1 MiB chunks over
@@ -111,8 +112,15 @@ def verify(path):
         return "PUBLIC KEY MISMATCH", cert
     return f"ok (v{3 if scheme == V3 else 2})", cert
 
-for apk in sys.argv[1:]:
-    status, cert = verify(apk)
+tsv = sys.argv[1:2] == ["--tsv"]  # for scripts such as phone/check-image.sh
+for apk in sys.argv[1 + tsv:]:
+    try:
+        status, cert = verify(apk)
+    except Exception as e:  # not a ZIP file, truncated, unreadable
+        status, cert = f"UNREADABLE ({type(e).__name__})", None
     fp = cert.fingerprint(hashes.SHA256()).hex() if cert else "-"
     subj = cert.subject.rfc4514_string() if cert else "-"
-    print(f"{status:24} {fp[:16]}…{fp[-8:]}  {apk.split('/')[-1]:34} {subj[:70]}")
+    if tsv:
+        print(f"{status}\t{fp}\t{apk}\t{subj}")
+    else:
+        print(f"{status:24} {fp[:16]}…{fp[-8:]}  {apk.split('/')[-1]:34} {subj[:70]}")

@@ -1,0 +1,17 @@
+# Verone's release certificates: "cert", the SHA-256 of the certificate (DER), its name.
+# Public halves only (the *.x509.pem files of the release keys made by
+# phone/make-release-keys.sh on 2026-12-01); the private keys never enter Git.
+# phone/check-image.sh accepts an app or system module only if its signer is listed here,
+# and a module's payload key only if an "avb" line lists its SHA-256.
+cert e0226a311ef7b8497f9f002a39b10cea840aeff5be66574e92633dceac2bc56e bluetooth
+cert c8a35c8e14b960c0696f4403b60d4c90f519005ad725b0b2d6d91df2587f263c cyngn-app
+cert b0e4524d67764d948406521438c1c8eecd9782b2ece3d10c8e9cfb1b36c0e1e8 media
+cert dd12eb9fc9f6d1a71cfadeadf18db632c6a854a6bd783b31adcdf55ae5274650 networkstack
+cert 59a29ff1dbffe206d29d1782fe2e4a72e4465bef69318edf91b7082a7979aee0 nfc
+cert 5d8d6a13ee501492b4b8ff6c5333476f3c34f01ae1a392dc07ba41a735b6988f platform
+cert 1f9eab1e9d70705e8f1112c62c5c5523ccb75c2930e1b6235dee55741694eab7 releasekey
+cert 93276b47d77d18035511968c0dc35724cfb799925168c60587d29a7d998abd70 sdk_sandbox
+cert 1a12bdf4646ecc0668f0884297e08fd3f35d70242946c4d596fcb4837b954064 shared
+cert 1b364b7e7eee07bc8ff9229ea7e00f4013d343615ee69bd24eeaecdd4935b019 testcert
+cert a17bcd7746a3bde11d6dc4b48e148327e1ae24ffc3c66e3afa16c158f0bdaf85 testkey
+cert 29c5a82f8df5a471d27430e512a87f3d9bf3aa4f8bc2c5166799bbf7520004d3 verity
